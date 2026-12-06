@@ -1,0 +1,2204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>SafePlate Family — Coeliac & Dining Venue Tracker</title>
+
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Leaflet CSS & JS for Interactive Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <!-- SheetJS (xlsx) for Native Excel Export & Import -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Custom subtle scrollbars */
+        .table-container::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .table-container::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        .table-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Leaflet map container height */
+        #venues-map {
+            height: 520px;
+            width: 100%;
+            z-index: 10;
+        }
+        .custom-pin {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            border: 2.5px solid white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.25);
+            color: white;
+            font-weight: bold;
+        }
+        /* Sticky first column on mobile horizontal scroll */
+        @media (max-width: 768px) {
+            .sticky-col {
+                position: sticky;
+                left: 0;
+                background-color: #ffffff;
+                z-index: 15;
+                box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.08);
+            }
+            thead .sticky-col {
+                background-color: #f8fafc;
+                z-index: 20;
+            }
+            tr:hover .sticky-col {
+                background-color: #f8fafc;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased pb-20 sm:pb-0">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-20 sm:bottom-5 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap items-center justify-between py-3 gap-2.5">
+                <!-- Brand & Live Sync -->
+                <div class="flex items-center gap-2.5 sm:gap-3">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-white shadow-sm shrink-0">
+                        <i class="fa-solid fa-wheat-awn-circle-exclamation text-base sm:text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-display font-bold text-base sm:text-xl text-slate-900 leading-tight">
+                            SafePlate <span class="text-emerald-600">Family</span>
+                        </h1>
+                        <p class="text-[11px] sm:text-xs text-slate-500 flex items-center gap-1.5">
+                            <span id="sync-indicator" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+                            <span id="sync-status-text">Connecting...</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Primary Actions -->
+                <div class="flex items-center gap-1.5 sm:gap-2.5">
+                    <!-- Family Space Share Button -->
+                    <button id="open-share-modal-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition" title="Share with family or switch Family Space">
+                        <i class="fa-solid fa-users text-emerald-600"></i>
+                        <span id="header-family-code" class="max-w-[90px] sm:max-w-[130px] truncate">family-shared</span>
+                        <i class="fa-solid fa-share-nodes text-[11px] text-emerald-600 ml-0.5"></i>
+                    </button>
+
+                    <!-- Direct Excel Export Button (Desktop) -->
+                    <button id="quick-export-xlsx-btn" type="button" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition" title="Download Excel (.xlsx) spreadsheet">
+                        <i class="fa-solid fa-file-excel text-emerald-600"></i>
+                        <span>Export Excel</span>
+                    </button>
+
+                    <!-- Export / Import / Data Menu -->
+                    <div class="relative inline-block text-left">
+                        <button id="data-menu-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition">
+                            <i class="fa-solid fa-file-arrow-down text-slate-500"></i>
+                            <span class="hidden sm:inline">Export / Import</span>
+                            <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+                        </button>
+                        <div id="data-menu-dropdown" class="hidden origin-top-right absolute right-0 mt-2 w-60 rounded-xl shadow-xl bg-white ring-1 ring-black ring-opacity-5 divide-y divide-slate-100 z-40">
+                            <div class="py-1">
+                                <button id="export-xlsx-btn" type="button" class="w-full text-left px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-emerald-50 flex items-center gap-2.5">
+                                    <i class="fa-solid fa-file-excel text-emerald-600 w-4"></i> Export Excel (.xlsx)
+                                </button>
+                                <button id="export-csv-btn" type="button" class="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+                                    <i class="fa-solid fa-file-csv text-teal-600 w-4"></i> Export CSV (.csv)
+                                </button>
+                                <label class="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
+                                    <i class="fa-solid fa-file-import text-blue-600 w-4"></i> Import Excel / CSV
+                                    <input type="file" id="import-file-input" accept=".xlsx,.xls,.csv" class="hidden">
+                                </label>
+                            </div>
+                            <div class="py-1">
+                                <button id="seed-samples-btn" type="button" class="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+                                    <i class="fa-solid fa-wand-magic-sparkles text-amber-500 w-4"></i> Restore Sample Venues
+                                </button>
+                                <button id="clear-samples-btn" type="button" class="w-full text-left px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 flex items-center gap-2.5">
+                                    <i class="fa-solid fa-broom text-rose-500 w-4"></i> Clear Sample Venues
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Desktop Add Venue Button -->
+                    <button id="open-add-modal-btn" type="button" class="hidden sm:inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Add Venue</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Sticky Bottom Action Bar -->
+    <div class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shadow-lg">
+        <button id="mobile-bar-share-btn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 active:bg-slate-200">
+            <i class="fa-solid fa-share-nodes text-emerald-600"></i> Share Family
+        </button>
+        <button id="mobile-bar-add-btn" type="button" class="flex-[1.5] py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:bg-emerald-700">
+            <i class="fa-solid fa-plus"></i> Add Food Venue
+        </button>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+        <!-- KPI Summary Cards -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Venues</p>
+                    <p id="stat-total" class="text-2xl font-display font-bold text-slate-900 mt-0.5">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-utensils"></i>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-emerald-600 uppercase tracking-wider">Coeliac Safe</p>
+                    <p id="stat-coeliac" class="text-2xl font-display font-bold text-emerald-700 mt-0.5">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <i class="fa-solid fa-shield-heart"></i>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-blue-600 uppercase tracking-wider">Visited</p>
+                    <p id="stat-visited" class="text-2xl font-display font-bold text-blue-700 mt-0.5">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-amber-600 uppercase tracking-wider">Wishlist</p>
+                    <p id="stat-wishlist" class="text-2xl font-display font-bold text-amber-700 mt-0.5">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                    <i class="fa-solid fa-bookmark"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Reference Location & Distance Bar -->
+        <section class="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-4 shadow-sm">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="flex items-start sm:items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                        <i class="fa-solid fa-location-crosshairs text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+                            Distance & Map Reference Point
+                            <span id="ref-location-badge" class="text-[11px] font-normal px-2 py-0.5 rounded-full bg-white/10 text-emerald-300">
+                                Brisbane CBD (-27.4705, 153.0260)
+                            </span>
+                        </h2>
+                        <p class="text-xs text-slate-300 mt-0.5">
+                            Set your current location or choose a city hub to calculate distances and filter nearby dining spots.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="use-gps-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition shadow-xs">
+                        <i class="fa-solid fa-location-arrow"></i> Use My Location
+                    </button>
+
+                    <select id="city-hub-select" class="text-xs bg-slate-700/90 border border-slate-600 text-white rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                        <option value="Brisbane|-27.4705|153.0260">Hub: Brisbane CBD</option>
+                        <option value="Gold Coast|-28.0027|153.4300">Hub: Gold Coast (Surfers)</option>
+                        <option value="Sunshine Coast|-26.6500|153.0667">Hub: Sunshine Coast (Maroochydore)</option>
+                        <option value="Sydney|-33.8688|151.2093">Hub: Sydney CBD</option>
+                        <option value="Melbourne|-37.8136|144.9631">Hub: Melbourne CBD</option>
+                        <option value="custom">Custom Coordinates...</option>
+                    </select>
+
+                    <div id="custom-coords-box" class="hidden flex items-center gap-1.5">
+                        <input type="number" step="any" id="custom-ref-lat" placeholder="Lat" class="w-24 text-xs bg-slate-700 border border-slate-600 rounded-xl px-2.5 py-2 text-white placeholder-slate-400">
+                        <input type="number" step="any" id="custom-ref-lng" placeholder="Lng" class="w-24 text-xs bg-slate-700 border border-slate-600 rounded-xl px-2.5 py-2 text-white placeholder-slate-400">
+                        <button id="apply-custom-coords-btn" type="button" class="px-2.5 py-2 text-xs font-semibold bg-slate-600 hover:bg-slate-500 rounded-xl">Set</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Search & Multi-Faceted Query Filter Bar -->
+        <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <!-- Free-text Query Input -->
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" id="filter-search" placeholder="Query by venue name, suburb, cuisine, notes, or visit comments..." class="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                </div>
+
+                <!-- View Switcher & Reset Filters -->
+                <div class="flex items-center justify-between md:justify-end gap-2">
+                    <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                        <button id="view-table-btn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-table-list text-emerald-600"></i> <span>Table</span>
+                        </button>
+                        <button id="view-cards-btn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-grip text-emerald-600"></i> <span>Cards</span>
+                        </button>
+                        <button id="view-map-btn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-map-location-dot text-emerald-600"></i> <span>Map</span>
+                        </button>
+                    </div>
+
+                    <button id="reset-filters-btn" type="button" class="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition" title="Reset all filters">
+                        <i class="fa-solid fa-rotate-left"></i> Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Structured Filter Dropdowns -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-1">
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Category</label>
+                    <select id="filter-category" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="ALL">All Categories</option>
+                        <option value="Coeliac">Coeliac Only</option>
+                        <option value="Non Celiac">Non Celiac Only</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">City</label>
+                    <select id="filter-city" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="ALL">All Cities</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Meal Type</label>
+                    <select id="filter-meal" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="ALL">All Meals</option>
+                        <option value="Breakfast">Breakfast</option>
+                        <option value="Lunch">Lunch</option>
+                        <option value="Dinner">Dinner</option>
+                        <option value="Café">Café</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Visit Status</label>
+                    <select id="filter-visited" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="ALL">Visited & Unvisited</option>
+                        <option value="VISITED">Visited Only</option>
+                        <option value="UNVISITED">Not Visited Yet</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Source</label>
+                    <select id="filter-source" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="ALL">All Sources</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Max Distance</label>
+                    <select id="filter-distance" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="ANY">Any Distance</option>
+                        <option value="2">Within 2 km</option>
+                        <option value="5">Within 5 km</option>
+                        <option value="10">Within 10 km</option>
+                        <option value="25">Within 25 km</option>
+                        <option value="50">Within 50 km</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Active Results Counter -->
+            <div class="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
+                <span>Showing <strong id="filtered-count" class="text-slate-800">0</strong> of <strong id="total-count-label" class="text-slate-800">0</strong> venues</span>
+                <span class="hidden sm:inline">Tip: Click column headers to sort or click a venue name to view details & log visits.</span>
+            </div>
+        </section>
+
+        <!-- TABLE VIEW SECTION -->
+        <section id="table-view-section" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="table-container overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider select-none">
+                            <th class="py-3.5 px-4 cursor-pointer hover:bg-slate-100 transition sticky-col" data-sort="name">
+                                Venue & Food Type <i class="fa-solid fa-sort ml-1 text-slate-400"></i>
+                            </th>
+                            <th class="py-3.5 px-3 cursor-pointer hover:bg-slate-100 transition" data-sort="category">
+                                Category <i class="fa-solid fa-sort ml-1 text-slate-400"></i>
+                            </th>
+                            <th class="py-3.5 px-3 cursor-pointer hover:bg-slate-100 transition" data-sort="city">
+                                Location <i class="fa-solid fa-sort ml-1 text-slate-400"></i>
+                            </th>
+                            <th class="py-3.5 px-3 cursor-pointer hover:bg-slate-100 transition" data-sort="distance">
+                                Distance <i class="fa-solid fa-sort ml-1 text-slate-400"></i>
+                            </th>
+                            <th class="py-3.5 px-3">Meal Types</th>
+                            <th class="py-3.5 px-3">Source & Links</th>
+                            <th class="py-3.5 px-3 cursor-pointer hover:bg-slate-100 transition" data-sort="dateEntered">
+                                Dates <i class="fa-solid fa-sort ml-1 text-slate-400"></i>
+                            </th>
+                            <th class="py-3.5 px-4">Notes & Visit Comments</th>
+                            <th class="py-3.5 px-4 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="venues-table-body" class="divide-y divide-slate-200 text-sm">
+                        <!-- Rows populated dynamically via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden py-16 px-4 text-center">
+                <div class="w-16 h-16 mx-auto bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center text-2xl mb-4">
+                    <i class="fa-solid fa-utensils"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-900">No matching venues found</h3>
+                <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">
+                    Try adjusting your search filters, expanding your distance radius, or add a new dining spot to your shared family tracker.
+                </p>
+                <button id="empty-add-btn" type="button" class="mt-4 inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition">
+                    <i class="fa-solid fa-plus"></i> Add New Venue
+                </button>
+            </div>
+        </section>
+
+        <!-- MOBILE & TABLET CARDS VIEW SECTION -->
+        <section id="cards-view-section" class="hidden space-y-3">
+            <div id="venues-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Cards populated dynamically via JS -->
+            </div>
+            <div id="cards-empty-state" class="hidden bg-white rounded-2xl border border-slate-200 py-14 px-4 text-center">
+                <p class="text-sm font-semibold text-slate-800">No matching venues found</p>
+                <p class="text-xs text-slate-500 mt-1">Try resetting filters or adding a new venue.</p>
+            </div>
+        </section>
+
+        <!-- MAP VIEW SECTION -->
+        <section id="map-view-section" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-4">
+                    <span class="flex items-center gap-1.5 font-medium text-slate-700">
+                        <span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span> Coeliac Venue
+                    </span>
+                    <span class="flex items-center gap-1.5 font-medium text-slate-700">
+                        <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> Non Celiac Venue
+                    </span>
+                    <span class="flex items-center gap-1.5 font-medium text-slate-700">
+                        <span class="w-3 h-3 rounded-full bg-blue-600 inline-block"></span> Reference Point
+                    </span>
+                </div>
+                <span id="map-unmapped-warning" class="text-amber-700 font-medium hidden">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Some venues lack map coordinates
+                </span>
+            </div>
+            <div id="venues-map"></div>
+        </section>
+
+    </main>
+
+    <!-- ADD / EDIT VENUE MODAL -->
+    <div id="venue-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden my-auto">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h2 id="modal-title" class="font-display font-bold text-lg text-slate-900">Add New Food Venue</h2>
+                    <p class="text-xs text-slate-500">Enter Coeliac / dining details, map reference coordinates, and source links.</p>
+                </div>
+                <button type="button" class="close-modal-btn w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Modal Form Body -->
+            <form id="venue-form" class="p-6 overflow-y-auto space-y-5 text-sm">
+                <input type="hidden" id="venue-id">
+
+                <!-- Row 1: Category & Venue Name -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label for="field-category" class="block text-xs font-bold text-slate-700 uppercase mb-1">Category *</label>
+                        <select id="field-category" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="Coeliac">Coeliac</option>
+                            <option value="Non Celiac">Non Celiac</option>
+                        </select>
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label for="field-name" class="block text-xs font-bold text-slate-700 uppercase mb-1">Venue Name *</label>
+                        <input type="text" id="field-name" required placeholder="e.g., Nodo Donuts, Marchetti Cafe..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <!-- Row 2: City, Suburb & Food Type -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label for="field-city" class="block text-xs font-bold text-slate-700 uppercase mb-1">City *</label>
+                        <select id="field-city" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="Brisbane">Brisbane</option>
+                            <option value="Gold Coast">Gold Coast</option>
+                            <option value="Sunshine Coast">Sunshine Coast</option>
+                            <option value="Sydney">Sydney</option>
+                            <option value="Melbourne">Melbourne</option>
+                            <option value="__NEW__">+ Add New City...</option>
+                        </select>
+                        <input type="text" id="field-city-custom" placeholder="Enter city name..." class="hidden mt-2 w-full bg-white border border-emerald-400 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div>
+                        <label for="field-suburb" class="block text-xs font-bold text-slate-700 uppercase mb-1">Suburb *</label>
+                        <input type="text" id="field-suburb" required placeholder="e.g., Newstead, Broadbeach..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div>
+                        <label for="field-food-type" class="block text-xs font-bold text-slate-700 uppercase mb-1">Food Type (Cuisine / Style)</label>
+                        <input type="text" id="field-food-type" list="cuisine-suggestions" placeholder="e.g., Modern Australian, Italian..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <datalist id="cuisine-suggestions">
+                            <option value="Modern Australian">
+                            <option value="Bakery & Donuts">
+                            <option value="Specialty Coffee & Brunch">
+                            <option value="Italian & Woodfired Pizza">
+                            <option value="Japanese & Sushi">
+                            <option value="Mexican & Tacos">
+                            <option value="Thai & South East Asian">
+                            <option value="Seafood & Grill">
+                            <option value="Burgers & Street Food">
+                        </datalist>
+                    </div>
+                </div>
+
+                <!-- Row 3: Meal Types (Multi-select) -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Meal Type (Select all that apply)</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <label class="cursor-pointer select-none">
+                            <input type="checkbox" name="mealType" value="Breakfast" class="peer sr-only">
+                            <div class="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-medium text-center peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-egg"></i> Breakfast
+                            </div>
+                        </label>
+
+                        <label class="cursor-pointer select-none">
+                            <input type="checkbox" name="mealType" value="Lunch" class="peer sr-only">
+                            <div class="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-medium text-center peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-burger"></i> Lunch
+                            </div>
+                        </label>
+
+                        <label class="cursor-pointer select-none">
+                            <input type="checkbox" name="mealType" value="Dinner" class="peer sr-only">
+                            <div class="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-medium text-center peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-wine-glass"></i> Dinner
+                            </div>
+                        </label>
+
+                        <label class="cursor-pointer select-none">
+                            <input type="checkbox" name="mealType" value="Café" class="peer sr-only">
+                            <div class="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-medium text-center peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-mug-hot"></i> Café
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Row 4: Street Address & Map Reference Coordinates -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-end gap-2.5">
+                        <div class="flex-1">
+                            <label for="field-address" class="block text-xs font-bold text-slate-700 uppercase mb-1">Street Address</label>
+                            <input type="text" id="field-address" placeholder="e.g., 1 Ella Street, Newstead QLD 4006" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <button type="button" id="geocode-address-btn" class="px-3.5 py-2.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded-xl transition flex items-center justify-center gap-1.5 shrink-0">
+                            <i class="fa-solid fa-map-pin"></i> Lookup Map Coordinates
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 items-center">
+                        <div>
+                            <label for="field-lat" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Latitude (Map Ref)</label>
+                            <input type="number" step="any" id="field-lat" placeholder="-27.4512" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label for="field-lng" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Longitude (Map Ref)</label>
+                            <input type="number" step="any" id="field-lng" placeholder="153.0441" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div class="col-span-2 sm:col-span-1 text-[11px] text-slate-500">
+                            Used to calculate distance in km and pin on the interactive map.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 5: Website & Dates -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label for="field-website" class="block text-xs font-bold text-slate-700 uppercase mb-1">Venue Website</label>
+                        <input type="url" id="field-website" placeholder="https://..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div>
+                        <label for="field-date-entered" class="block text-xs font-bold text-slate-700 uppercase mb-1">Date Entered *</label>
+                        <input type="date" id="field-date-entered" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div>
+                        <label for="field-date-visited" class="block text-xs font-bold text-slate-700 uppercase mb-1">Date Visited (Optional)</label>
+                        <input type="date" id="field-date-visited" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <!-- Row 6: Source & Source URL -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label for="field-source" class="block text-xs font-bold text-slate-700 uppercase mb-1">Information Source</label>
+                        <select id="field-source" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="Facebook">Facebook</option>
+                            <option value="Instagram">Instagram</option>
+                            <option value="Find Me Gluten Free">Find Me Gluten Free</option>
+                            <option value="Friend / Word of Mouth">Friend / Word of Mouth</option>
+                            <option value="Coeliac Australia">Coeliac Australia</option>
+                            <option value="Google Maps">Google Maps</option>
+                            <option value="__NEW_SOURCE__">+ Other Source...</option>
+                        </select>
+                        <input type="text" id="field-source-custom" placeholder="Specify source..." class="hidden mt-2 w-full bg-white border border-emerald-400 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label for="field-source-url" class="block text-xs font-bold text-slate-700 uppercase mb-1">Source URL (Original Post / Listing)</label>
+                        <input type="url" id="field-source-url" placeholder="https://www.instagram.com/p/..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <!-- Row 7: Comments & Comments from Visit -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="field-comments" class="block text-xs font-bold text-slate-700 uppercase mb-1">Comments / General Info</label>
+                        <textarea id="field-comments" rows="3" placeholder="e.g., 100% dedicated GF kitchen, separate fryer, booking recommended..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                    </div>
+
+                    <div>
+                        <label for="field-visit-comments" class="block text-xs font-bold text-slate-700 uppercase mb-1">Comments from Visit</label>
+                        <textarea id="field-visit-comments" rows="3" placeholder="e.g., Ordered the crispy fried chicken & churros — zero reaction, friendly staff..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                    </div>
+                </div>
+
+                <!-- Form Footer Actions -->
+                <div class="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+                    <button type="button" class="close-modal-btn px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-6 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i> Save Venue
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- VENUE DETAILS & QUICK VISIT LOG MODAL -->
+    <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto">
+            <div id="detail-modal-content">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- DELETE CONFIRMATION MODAL -->
+    <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center gap-3 text-rose-600">
+                <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 class="font-display font-bold text-lg text-slate-900">Delete Venue?</h3>
+            </div>
+            <p class="text-sm text-slate-600">
+                Are you sure you want to remove <strong id="delete-venue-name" class="text-slate-900"></strong> from your family tracker? This updates for all family members.
+            </p>
+            <div class="flex justify-end gap-2.5 pt-2">
+                <button type="button" id="cancel-delete-btn" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
+                <button type="button" id="confirm-delete-btn" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition">Delete Venue</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FAMILY SHARING & WORKSPACE MODAL -->
+    <div id="share-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 bg-emerald-50/70 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">Family Shared Workspace</h3>
+                        <p class="text-xs text-slate-600">Live sync across mobile & desktop devices</p>
+                    </div>
+                </div>
+                <button type="button" id="close-share-modal-btn" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 text-sm">
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-600 uppercase">Current Family Space Code</span>
+                        <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Live Sync Active
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="share-current-code-display" readonly class="flex-1 text-sm font-mono font-bold bg-white border border-slate-300 rounded-xl px-3 py-2 text-slate-900">
+                        <button type="button" id="copy-family-link-btn" class="px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition flex items-center gap-1.5 shrink-0">
+                            <i class="fa-solid fa-copy"></i> Copy Invite Link
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-500">
+                        Send this link to family members via WhatsApp, SMS, or email. Anyone with this link or Family Space code can view, add, and update venues on their phone or computer.
+                    </p>
+                </div>
+
+                <!-- Switch / Create Custom Family Space -->
+                <div class="space-y-2.5 pt-1 border-t border-slate-100">
+                    <label for="custom-family-code-input" class="block text-xs font-bold text-slate-700 uppercase">
+                        Switch or Create a Custom Family Space Code
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="custom-family-code-input" placeholder="e.g., smith-family-gf" class="flex-1 text-sm bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button type="button" id="switch-family-space-btn" class="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-800 bg-slate-200 hover:bg-slate-300 rounded-xl transition shrink-0">
+                            Join / Switch
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-500">
+                        Tip: Use letters, numbers, and hyphens. Default shared code is <code class="font-mono bg-slate-100 px-1 rounded">family-shared</code>.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- APPLICATION SCRIPT WITH FIREBASE PERSISTENT FAMILY STORAGE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, addDoc, updateDoc, deleteDoc, onSnapshot, collection, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Initialization & Auth ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'coeliac-venue-tracker';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let venues = [];
+        let unsubscribeVenues = null;
+
+        function sanitizeFamilyCode(raw) {
+            return raw.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-').replace(/-+/g, '-').slice(0, 40) || 'family-shared';
+        }
+
+        function getInitialFamilySpace() {
+            const params = new URLSearchParams(window.location.search);
+            const paramCode = params.get('family');
+            if (paramCode && paramCode.trim()) {
+                return sanitizeFamilyCode(paramCode);
+            }
+            return 'family-shared';
+        }
+
+        let familySpaceId = getInitialFamilySpace();
+
+        // Reference coordinates (Default: Brisbane CBD)
+        let refLocation = { lat: -27.4705, lng: 153.0260, label: 'Brisbane CBD' };
+
+        // Current sorting & view state
+        let sortState = { key: 'distance', dir: 'asc' };
+        let currentView = window.innerWidth < 640 ? 'cards' : 'table';
+        let leafletMap = null;
+        let mapMarkersLayer = null;
+        let pendingDeleteId = null;
+
+        const BASE_CITIES = ['Brisbane', 'Gold Coast', 'Sunshine Coast', 'Sydney', 'Melbourne'];
+
+        const SAMPLE_VENUES = [
+            {
+                isSample: true,
+                category: 'Coeliac',
+                city: 'Brisbane',
+                suburb: 'Newstead',
+                name: 'Nodo Donuts & Cafe',
+                foodType: 'Bakery & Modern Australian',
+                website: 'https://nododonuts.com',
+                mealTypes: ['Breakfast', 'Lunch', 'Café'],
+                address: '1 Ella Street, Newstead QLD 4006',
+                lat: -27.4508,
+                lng: 153.0442,
+                dateEntered: '2025-02-10',
+                dateVisited: '2025-02-18',
+                source: 'Instagram',
+                sourceUrl: 'https://www.instagram.com/nododonuts/',
+                comments: '100% gluten free kitchen and bakery. Famous for baked donuts and savoury brunch bowls.',
+                visitComments: 'Tried the strawberry pistachio donut and smashed avo — super safe for Coeliacs and delicious coffee.'
+            },
+            {
+                isSample: true,
+                category: 'Coeliac',
+                city: 'Gold Coast',
+                suburb: 'Palm Beach',
+                name: 'Wildernis Cafe & Bar',
+                foodType: 'Coastal Australian',
+                website: 'https://wildernis.com.au',
+                mealTypes: ['Breakfast', 'Lunch', 'Dinner', 'Café'],
+                address: '1166 Gold Coast Hwy, Palm Beach QLD 4221',
+                lat: -28.1206,
+                lng: 153.4718,
+                dateEntered: '2025-02-14',
+                dateVisited: '',
+                source: 'Find Me Gluten Free',
+                sourceUrl: 'https://www.findmeglutenfree.com/',
+                comments: 'Dedicated gluten-free fryers and extensive Coeliac-friendly menu options.',
+                visitComments: ''
+            },
+            {
+                isSample: true,
+                category: 'Coeliac',
+                city: 'Sunshine Coast',
+                suburb: 'Mooloolaba',
+                name: 'Decisions Cafe',
+                foodType: 'Specialty Coffee & Brunch',
+                website: 'https://decisionscafe.com.au',
+                mealTypes: ['Breakfast', 'Lunch', 'Café'],
+                address: '13 Brisbane Rd, Mooloolaba QLD 4557',
+                lat: -26.6819,
+                lng: 153.1185,
+                dateEntered: '2025-02-20',
+                dateVisited: '2025-02-22',
+                source: 'Facebook',
+                sourceUrl: 'https://www.facebook.com/',
+                comments: '100% gluten free menu! Great spot near the beach.',
+                visitComments: 'Eggs benedict on house-made GF bread was incredible.'
+            },
+            {
+                isSample: true,
+                category: 'Coeliac',
+                city: 'Sydney',
+                suburb: 'Newtown',
+                name: 'Sebastians Gluten Free Bakery',
+                foodType: 'Artisan Bakery & Café',
+                website: 'https://sebastiansgf.com.au',
+                mealTypes: ['Breakfast', 'Lunch', 'Café'],
+                address: '324 King St, Newtown NSW 2042',
+                lat: -33.8977,
+                lng: 151.1793,
+                dateEntered: '2025-01-28',
+                dateVisited: '',
+                source: 'Find Me Gluten Free',
+                sourceUrl: 'https://www.findmeglutenfree.com/',
+                comments: 'Dedicated Coeliac-safe sourdough, croissants, and savoury pies.',
+                visitComments: ''
+            },
+            {
+                isSample: true,
+                category: 'Non Celiac',
+                city: 'Melbourne',
+                suburb: 'Fitzroy',
+                name: 'Lune Croissanterie',
+                foodType: 'French Viennoiserie & Café',
+                website: 'https://www.lunecroissanterie.com',
+                mealTypes: ['Breakfast', 'Café'],
+                address: '119 Rose St, Fitzroy VIC 3065',
+                lat: -37.7963,
+                lng: 144.9794,
+                dateEntered: '2025-02-01',
+                dateVisited: '2025-02-05',
+                source: 'Instagram',
+                sourceUrl: 'https://www.instagram.com/lunecroissant/',
+                comments: 'Not suitable for Coeliacs (contains gluten), saved for non-GF family outing.',
+                visitComments: 'Arrive before 8:30am to beat the queue. Almond croissant is a standout.'
+            }
+        ];
+
+        // --- Utility Functions ---
+        function getTodayISO() {
+            const d = new Date();
+            const tzOffset = d.getTimezoneOffset() * 60000;
+            return new Date(d.getTime() - tzOffset).toISOString().split('T')[0];
+        }
+
+        function escapeHtml(str) {
+            if (str == null) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'error'
+                ? 'bg-rose-600 text-white'
+                : type === 'info'
+                ? 'bg-slate-800 text-white'
+                : 'bg-emerald-700 text-white';
+            const iconClass = type === 'error'
+                ? 'fa-circle-exclamation'
+                : type === 'info'
+                ? 'fa-circle-info'
+                : 'fa-circle-check';
+
+            toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<i class="fa-solid ${iconClass}"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function calculateDistanceKm(lat1, lon1, lat2, lon2) {
+            if (lat1 == null || lon1 == null || lat2 == null || lon2 == null || isNaN(lat2) || isNaN(lon2)) {
+                return null;
+            }
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        function buildGoogleMapsUrl(venue) {
+            if (venue.lat && venue.lng) {
+                return `https://www.google.com/maps/search/?api=1&query=${venue.lat},${venue.lng}`;
+            }
+            const query = encodeURIComponent(`${venue.name} ${venue.address || ''} ${venue.suburb || ''} ${venue.city || ''}`.trim());
+            return `https://www.google.com/maps/search/?api=1&query=${query}`;
+        }
+
+        // --- Firestore Setup & Shared Family Data Sync ---
+        async function initApp() {
+            updateFamilySpaceHeaderUI();
+            syncViewToggleButtons();
+
+            if (!firebaseConfig) {
+                document.getElementById('sync-indicator').className = 'inline-block w-2 h-2 rounded-full bg-rose-500';
+                document.getElementById('sync-status-text').textContent = 'Offline mode (No cloud config)';
+                venues = SAMPLE_VENUES.map((v, i) => ({ id: 'local-' + i, ...v }));
+                refreshUI();
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (user) {
+                        document.getElementById('sync-indicator').className = 'inline-block w-2 h-2 rounded-full bg-emerald-500';
+                        document.getElementById('sync-status-text').textContent = `Live Family Sync (${familySpaceId})`;
+                        subscribeToVenues(user);
+                    }
+                });
+            } catch (err) {
+                console.error('Initialization error:', err);
+                document.getElementById('sync-indicator').className = 'inline-block w-2 h-2 rounded-full bg-rose-500';
+                document.getElementById('sync-status-text').textContent = 'Sync error';
+                showToast('Error connecting to shared cloud storage.', 'error');
+            }
+        }
+
+        function updateFamilySpaceHeaderUI() {
+            document.getElementById('header-family-code').textContent = familySpaceId;
+            document.getElementById('share-current-code-display').value = familySpaceId;
+            if (currentUser) {
+                document.getElementById('sync-status-text').textContent = `Live Family Sync (${familySpaceId})`;
+            }
+        }
+
+        function getVenuesCollectionRef() {
+            const collectionName = `family_venues_${familySpaceId}`;
+            return collection(db, 'artifacts', appId, 'public', 'data', collectionName);
+        }
+
+        function subscribeToVenues(user) {
+            if (!user || !db) return;
+            if (unsubscribeVenues) unsubscribeVenues();
+
+            const colRef = getVenuesCollectionRef();
+            const seedFlagKey = `_seeded_${familySpaceId}`;
+
+            unsubscribeVenues = onSnapshot(colRef, async (snapshot) => {
+                const loaded = [];
+                snapshot.forEach((docSnap) => {
+                    loaded.push({ id: docSnap.id, ...docSnap.data() });
+                });
+
+                if (loaded.length === 0 && !window[seedFlagKey]) {
+                    window[seedFlagKey] = true;
+                    await seedSampleVenues(false);
+                    return;
+                }
+
+                venues = loaded;
+                refreshUI();
+            }, (error) => {
+                console.error('Firestore snapshot error:', error);
+                showToast('Failed to sync shared family venues.', 'error');
+            });
+        }
+
+        async function seedSampleVenues(notify = true) {
+            if (!currentUser || !db) return;
+            try {
+                const batch = writeBatch(db);
+                const colRef = getVenuesCollectionRef();
+                SAMPLE_VENUES.forEach((sample) => {
+                    const newDocRef = doc(colRef);
+                    batch.set(newDocRef, sample);
+                });
+                await batch.commit();
+                if (notify) showToast('Sample Australian venues added to Family Space!');
+            } catch (err) {
+                console.error('Error seeding samples:', err);
+                showToast('Could not add sample venues.', 'error');
+            }
+        }
+
+        async function clearSampleVenues() {
+            if (!currentUser || !db) return;
+            const sampleDocs = venues.filter(v => v.isSample);
+            if (sampleDocs.length === 0) {
+                showToast('No sample venues found to remove.', 'info');
+                return;
+            }
+            try {
+                const batch = writeBatch(db);
+                const colRef = getVenuesCollectionRef();
+                sampleDocs.forEach((v) => {
+                    const dRef = doc(colRef, v.id);
+                    batch.delete(dRef);
+                });
+                await batch.commit();
+                showToast(`Removed ${sampleDocs.length} sample venue(s).`);
+            } catch (err) {
+                console.error('Error clearing samples:', err);
+                showToast('Failed to clear sample venues.', 'error');
+            }
+        }
+
+        // --- Filtering, Sorting, and UI Refresh ---
+        function getFilteredAndSortedVenues() {
+            const searchQuery = document.getElementById('filter-search').value.trim().toLowerCase();
+            const catFilter = document.getElementById('filter-category').value;
+            const cityFilter = document.getElementById('filter-city').value;
+            const mealFilter = document.getElementById('filter-meal').value;
+            const visitedFilter = document.getElementById('filter-visited').value;
+            const sourceFilter = document.getElementById('filter-source').value;
+            const distFilter = document.getElementById('filter-distance').value;
+
+            const enriched = venues.map(v => {
+                const dist = calculateDistanceKm(refLocation.lat, refLocation.lng, v.lat, v.lng);
+                return { ...v, computedDistance: dist };
+            });
+
+            const filtered = enriched.filter(v => {
+                if (catFilter !== 'ALL' && v.category !== catFilter) return false;
+                if (cityFilter !== 'ALL' && v.city !== cityFilter) return false;
+                if (mealFilter !== 'ALL') {
+                    if (!Array.isArray(v.mealTypes) || !v.mealTypes.includes(mealFilter)) return false;
+                }
+                if (visitedFilter === 'VISITED' && !v.dateVisited) return false;
+                if (visitedFilter === 'UNVISITED' && v.dateVisited) return false;
+                if (sourceFilter !== 'ALL' && v.source !== sourceFilter) return false;
+                if (distFilter !== 'ANY') {
+                    const maxKm = parseFloat(distFilter);
+                    if (v.computedDistance === null || v.computedDistance > maxKm) return false;
+                }
+                if (searchQuery) {
+                    const haystack = [
+                        v.name, v.suburb, v.city, v.foodType, v.address,
+                        v.source, v.comments, v.visitComments,
+                        ...(v.mealTypes || [])
+                    ].join(' ').toLowerCase();
+                    if (!haystack.includes(searchQuery)) return false;
+                }
+                return true;
+            });
+
+            filtered.sort((a, b) => {
+                let valA, valB;
+                switch (sortState.key) {
+                    case 'distance':
+                        valA = a.computedDistance !== null ? a.computedDistance : 999999;
+                        valB = b.computedDistance !== null ? b.computedDistance : 999999;
+                        break;
+                    case 'name':
+                        valA = (a.name || '').toLowerCase();
+                        valB = (b.name || '').toLowerCase();
+                        break;
+                    case 'category':
+                        valA = (a.category || '').toLowerCase();
+                        valB = (b.category || '').toLowerCase();
+                        break;
+                    case 'city':
+                        valA = `${a.city || ''} ${a.suburb || ''}`.toLowerCase();
+                        valB = `${b.city || ''} ${b.suburb || ''}`.toLowerCase();
+                        break;
+                    case 'dateEntered':
+                        valA = a.dateEntered || '';
+                        valB = b.dateEntered || '';
+                        break;
+                    default:
+                        valA = (a.name || '').toLowerCase();
+                        valB = (b.name || '').toLowerCase();
+                }
+                if (valA < valB) return sortState.dir === 'asc' ? -1 : 1;
+                if (valA > valB) return sortState.dir === 'asc' ? 1 : -1;
+                return 0;
+            });
+
+            return filtered;
+        }
+
+        function updateStats() {
+            const total = venues.length;
+            const coeliac = venues.filter(v => v.category === 'Coeliac').length;
+            const visited = venues.filter(v => Boolean(v.dateVisited)).length;
+            const wishlist = total - visited;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-coeliac').textContent = coeliac;
+            document.getElementById('stat-visited').textContent = visited;
+            document.getElementById('stat-wishlist').textContent = wishlist;
+        }
+
+        function updateDynamicDropdowns() {
+            const citySelect = document.getElementById('filter-city');
+            const prevCity = citySelect.value;
+            const allCities = new Set([...BASE_CITIES, ...venues.map(v => v.city).filter(Boolean)]);
+            citySelect.innerHTML = `<option value="ALL">All Cities</option>` +
+                Array.from(allCities).sort().map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+            if (Array.from(allCities).includes(prevCity)) citySelect.value = prevCity;
+
+            const sourceSelect = document.getElementById('filter-source');
+            const prevSource = sourceSelect.value;
+            const defaultSources = ['Facebook', 'Instagram', 'Find Me Gluten Free'];
+            const allSources = new Set([...defaultSources, ...venues.map(v => v.source).filter(Boolean)]);
+            sourceSelect.innerHTML = `<option value="ALL">All Sources</option>` +
+                Array.from(allSources).sort().map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+            if (Array.from(allSources).includes(prevSource)) sourceSelect.value = prevSource;
+        }
+
+        function refreshUI() {
+            updateStats();
+            updateDynamicDropdowns();
+            const filtered = getFilteredAndSortedVenues();
+
+            document.getElementById('filtered-count').textContent = filtered.length;
+            document.getElementById('total-count-label').textContent = venues.length;
+
+            renderTable(filtered);
+            renderCards(filtered);
+            if (currentView === 'map') {
+                renderMap(filtered);
+            }
+        }
+
+        // --- Table Renderer ---
+        function renderTable(list) {
+            const tbody = document.getElementById('venues-table-body');
+            const emptyState = document.getElementById('empty-state');
+
+            if (list.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = list.map(v => {
+                const isCoeliac = v.category === 'Coeliac';
+                const badgeClass = isCoeliac
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                    : 'bg-amber-100 text-amber-800 border-amber-200';
+                const badgeIcon = isCoeliac ? 'fa-shield-heart' : 'fa-utensils';
+                const gmapsUrl = buildGoogleMapsUrl(v);
+
+                const mealsHtml = (v.mealTypes || []).map(m =>
+                    `<span class="inline-block px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-700 rounded-md border border-slate-200">${escapeHtml(m)}</span>`
+                ).join(' ');
+
+                const distanceHtml = v.computedDistance !== null
+                    ? `<span class="inline-flex items-center gap-1 font-semibold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg text-xs">
+                         <i class="fa-solid fa-location-dot text-emerald-600"></i> ${v.computedDistance.toFixed(1)} km
+                       </span>`
+                    : `<span class="text-xs text-slate-400 italic">No coords</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50/90 transition group">
+                        <td class="py-3.5 px-4 align-top max-w-[230px] sticky-col">
+                            <button type="button" onclick="window.openDetailModal('${v.id}')" class="text-left font-bold text-slate-900 hover:text-emerald-600 transition block leading-snug">
+                                ${escapeHtml(v.name)}
+                            </button>
+                            <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(v.foodType || 'General Dining')}</div>
+                            ${v.website ? `<a href="${escapeHtml(v.website)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] text-blue-600 hover:underline mt-1">
+                                <i class="fa-solid fa-globe"></i> Website
+                            </a>` : ''}
+                        </td>
+
+                        <td class="py-3.5 px-3 align-top whitespace-nowrap">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${badgeClass}">
+                                <i class="fa-solid ${badgeIcon}"></i> ${escapeHtml(v.category)}
+                            </span>
+                        </td>
+
+                        <td class="py-3.5 px-3 align-top max-w-[210px]">
+                            <div class="font-semibold text-slate-800 text-xs sm:text-sm">${escapeHtml(v.suburb)}, ${escapeHtml(v.city)}</div>
+                            ${v.address ? `<div class="text-xs text-slate-500 mt-0.5 line-clamp-2">${escapeHtml(v.address)}</div>` : ''}
+                            <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] text-emerald-700 hover:underline font-medium mt-1">
+                                <i class="fa-solid fa-map-location-dot"></i> Open Map
+                            </a>
+                        </td>
+
+                        <td class="py-3.5 px-3 align-top whitespace-nowrap">
+                            ${distanceHtml}
+                        </td>
+
+                        <td class="py-3.5 px-3 align-top max-w-[160px]">
+                            <div class="flex flex-wrap gap-1">
+                                ${mealsHtml || '<span class="text-xs text-slate-400">—</span>'}
+                            </div>
+                        </td>
+
+                        <td class="py-3.5 px-3 align-top whitespace-nowrap">
+                            <div class="text-xs font-medium text-slate-700">${escapeHtml(v.source || '—')}</div>
+                            ${v.sourceUrl ? `<a href="${escapeHtml(v.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] text-blue-600 hover:underline mt-0.5">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i> View Post
+                            </a>` : ''}
+                        </td>
+
+                        <td class="py-3.5 px-3 align-top whitespace-nowrap text-xs">
+                            <div class="text-slate-500">Added: <span class="text-slate-700 font-medium">${escapeHtml(v.dateEntered || '—')}</span></div>
+                            <div class="mt-1">
+                                ${v.dateVisited
+                                    ? `<span class="inline-flex items-center gap-1 text-emerald-700 font-semibold"><i class="fa-solid fa-circle-check"></i> ${escapeHtml(v.dateVisited)}</span>`
+                                    : `<span class="inline-flex items-center gap-1 text-amber-600 font-medium"><i class="fa-regular fa-clock"></i> Not visited</span>`}
+                            </div>
+                        </td>
+
+                        <td class="py-3.5 px-4 align-top max-w-[260px] text-xs space-y-1.5">
+                            ${v.comments ? `<p class="text-slate-600 line-clamp-2" title="${escapeHtml(v.comments)}"><strong class="text-slate-800">Info:</strong> ${escapeHtml(v.comments)}</p>` : ''}
+                            ${v.visitComments ? `<p class="text-emerald-800 bg-emerald-50/70 p-1.5 rounded-lg border border-emerald-100 line-clamp-2" title="${escapeHtml(v.visitComments)}"><strong>Visit:</strong> ${escapeHtml(v.visitComments)}</p>` : ''}
+                            ${!v.comments && !v.visitComments ? '<span class="text-slate-400">—</span>' : ''}
+                        </td>
+
+                        <td class="py-3.5 px-4 align-top text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="window.openDetailModal('${v.id}')" class="p-2 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition" title="View Details / Quick Log Visit">
+                                    <i class="fa-solid fa-eye"></i>
+                                </button>
+                                <button type="button" onclick="window.openEditModal('${v.id}')" class="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit Venue">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button type="button" onclick="window.promptDeleteVenue('${v.id}')" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Delete Venue">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // --- Mobile & Tablet Cards Renderer ---
+        function renderCards(list) {
+            const grid = document.getElementById('venues-cards-grid');
+            const emptyState = document.getElementById('cards-empty-state');
+
+            if (list.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            grid.innerHTML = list.map(v => {
+                const isCoeliac = v.category === 'Coeliac';
+                const badgeClass = isCoeliac
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                    : 'bg-amber-100 text-amber-800 border-amber-200';
+                const badgeIcon = isCoeliac ? 'fa-shield-heart' : 'fa-utensils';
+                const gmapsUrl = buildGoogleMapsUrl(v);
+
+                const mealsHtml = (v.mealTypes || []).map(m =>
+                    `<span class="px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-700 rounded-md border border-slate-200">${escapeHtml(m)}</span>`
+                ).join('');
+
+                return `
+                    <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between space-y-3">
+                        <div class="space-y-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeClass}">
+                                    <i class="fa-solid ${badgeIcon}"></i> ${escapeHtml(v.category)}
+                                </span>
+                                ${v.computedDistance !== null
+                                    ? `<span class="inline-flex items-center gap-1 font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-lg text-xs">
+                                         <i class="fa-solid fa-location-dot text-emerald-600"></i> ${v.computedDistance.toFixed(1)} km
+                                       </span>`
+                                    : ''}
+                            </div>
+
+                            <div>
+                                <button type="button" onclick="window.openDetailModal('${v.id}')" class="text-left font-display font-bold text-base text-slate-900 hover:text-emerald-600 transition leading-snug">
+                                    ${escapeHtml(v.name)}
+                                </button>
+                                <p class="text-xs text-slate-500 mt-0.5">
+                                    ${escapeHtml(v.foodType || 'General Dining')} • <strong class="text-slate-700">${escapeHtml(v.suburb)}, ${escapeHtml(v.city)}</strong>
+                                </p>
+                            </div>
+
+                            ${mealsHtml ? `<div class="flex flex-wrap gap-1">${mealsHtml}</div>` : ''}
+
+                            ${v.comments ? `<p class="text-xs text-slate-600 line-clamp-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100">${escapeHtml(v.comments)}</p>` : ''}
+
+                            ${v.visitComments ? `<p class="text-xs text-emerald-800 bg-emerald-50/70 p-2.5 rounded-xl border border-emerald-100 line-clamp-2"><strong>Visit:</strong> ${escapeHtml(v.visitComments)}</p>` : ''}
+                        </div>
+
+                        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-3 text-xs">
+                                <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-700 hover:underline flex items-center gap-1">
+                                    <i class="fa-solid fa-map-location-dot"></i> Map
+                                </a>
+                                ${v.website ? `<a href="${escapeHtml(v.website)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-600 hover:underline flex items-center gap-1">
+                                    <i class="fa-solid fa-globe"></i> Site
+                                </a>` : ''}
+                                ${v.dateVisited ? `<span class="text-emerald-700 font-medium"><i class="fa-solid fa-circle-check"></i> Visited</span>` : ''}
+                            </div>
+
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="window.openDetailModal('${v.id}')" class="p-2 text-slate-600 hover:text-emerald-600 bg-slate-50 hover:bg-emerald-50 rounded-xl transition" title="View / Log Visit">
+                                    <i class="fa-solid fa-eye"></i>
+                                </button>
+                                <button type="button" onclick="window.openEditModal('${v.id}')" class="p-2 text-slate-600 hover:text-blue-600 bg-slate-50 hover:bg-blue-50 rounded-xl transition" title="Edit">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button type="button" onclick="window.promptDeleteVenue('${v.id}')" class="p-2 text-slate-600 hover:text-rose-600 bg-slate-50 hover:bg-rose-50 rounded-xl transition" title="Delete">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // --- Interactive Leaflet Map ---
+        function renderMap(list) {
+            const mapEl = document.getElementById('venues-map');
+            if (!mapEl) return;
+
+            if (!leafletMap) {
+                leafletMap = L.map('venues-map').setView([refLocation.lat, refLocation.lng], 11);
+
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                    maxZoom: 19,
+                    referrerPolicy: 'strict-origin-when-cross-origin'
+                }).addTo(leafletMap);
+
+                mapMarkersLayer = L.layerGroup().addTo(leafletMap);
+            }
+
+            setTimeout(() => leafletMap.invalidateSize(), 120);
+            mapMarkersLayer.clearLayers();
+
+            const refIcon = L.divIcon({
+                className: '',
+                html: `<div class="custom-pin bg-blue-600 w-7 h-7 text-xs"><i class="fa-solid fa-user"></i></div>`,
+                iconSize: [28, 28],
+                iconAnchor: [14, 14]
+            });
+            L.marker([refLocation.lat, refLocation.lng], { icon: refIcon })
+                .bindPopup(`<strong>Reference Point:</strong><br>${escapeHtml(refLocation.label)}`)
+                .addTo(mapMarkersLayer);
+
+            let unmappedCount = 0;
+            const boundsPoints = [[refLocation.lat, refLocation.lng]];
+
+            list.forEach(v => {
+                const lat = parseFloat(v.lat);
+                const lng = parseFloat(v.lng);
+                if (isNaN(lat) || isNaN(lng)) {
+                    unmappedCount++;
+                    return;
+                }
+
+                boundsPoints.push([lat, lng]);
+                const isCoeliac = v.category === 'Coeliac';
+                const pinColor = isCoeliac ? 'bg-emerald-600' : 'bg-amber-500';
+                const iconSymbol = isCoeliac ? 'fa-shield-heart' : 'fa-utensils';
+
+                const pinIcon = L.divIcon({
+                    className: '',
+                    html: `<div class="custom-pin ${pinColor} w-8 h-8 text-xs"><i class="fa-solid ${iconSymbol}"></i></div>`,
+                    iconSize: [32, 32],
+                    iconAnchor: [16, 16]
+                });
+
+                const distText = v.computedDistance !== null ? `${v.computedDistance.toFixed(1)} km away` : '';
+                const popupHtml = `
+                    <div class="text-xs space-y-1 min-w-[180px]">
+                        <div class="font-bold text-sm text-slate-900">${escapeHtml(v.name)}</div>
+                        <div class="font-semibold ${isCoeliac ? 'text-emerald-700' : 'text-amber-700'}">${escapeHtml(v.category)} ${distText ? `• ${distText}` : ''}</div>
+                        <div class="text-slate-600">${escapeHtml(v.suburb)}, ${escapeHtml(v.city)}</div>
+                        <div class="pt-1 flex items-center gap-2">
+                            <button type="button" onclick="window.openDetailModal('${v.id}')" class="text-emerald-700 font-semibold underline">Details</button>
+                            <a href="${buildGoogleMapsUrl(v)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 font-semibold underline">Google Maps</a>
+                        </div>
+                    </div>
+                `;
+
+                L.marker([lat, lng], { icon: pinIcon })
+                    .bindPopup(popupHtml)
+                    .addTo(mapMarkersLayer);
+            });
+
+            const warningEl = document.getElementById('map-unmapped-warning');
+            if (unmappedCount > 0) {
+                warningEl.classList.remove('hidden');
+                warningEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${unmappedCount} venue(s) lack map coordinates`;
+            } else {
+                warningEl.classList.add('hidden');
+            }
+
+            if (boundsPoints.length > 1) {
+                leafletMap.fitBounds(boundsPoints, { padding: [40, 40], maxZoom: 13 });
+            } else {
+                leafletMap.setView([refLocation.lat, refLocation.lng], 11);
+            }
+        }
+
+        // --- Modal & Form Handling ---
+        const venueModal = document.getElementById('venue-modal');
+        const venueForm = document.getElementById('venue-form');
+
+        function openAddModal() {
+            venueForm.reset();
+            document.getElementById('venue-id').value = '';
+            document.getElementById('modal-title').textContent = 'Add New Food Venue';
+            document.getElementById('field-city-custom').classList.add('hidden');
+            document.getElementById('field-source-custom').classList.add('hidden');
+            document.getElementById('field-date-entered').value = getTodayISO();
+            venueModal.classList.remove('hidden');
+        }
+
+        window.openEditModal = function(id) {
+            const v = venues.find(item => item.id === id);
+            if (!v) return;
+
+            venueForm.reset();
+            document.getElementById('venue-id').value = v.id;
+            document.getElementById('modal-title').textContent = `Edit Venue — ${v.name}`;
+            document.getElementById('field-category').value = v.category || 'Coeliac';
+            document.getElementById('field-name').value = v.name || '';
+
+            const citySelect = document.getElementById('field-city');
+            const cityCustom = document.getElementById('field-city-custom');
+            const standardCities = ['Brisbane', 'Gold Coast', 'Sunshine Coast', 'Sydney', 'Melbourne'];
+            if (standardCities.includes(v.city)) {
+                citySelect.value = v.city;
+                cityCustom.classList.add('hidden');
+                cityCustom.value = '';
+            } else {
+                citySelect.value = '__NEW__';
+                cityCustom.classList.remove('hidden');
+                cityCustom.value = v.city || '';
+            }
+
+            document.getElementById('field-suburb').value = v.suburb || '';
+            document.getElementById('field-food-type').value = v.foodType || '';
+            document.getElementById('field-website').value = v.website || '';
+            document.getElementById('field-address').value = v.address || '';
+            document.getElementById('field-lat').value = v.lat != null ? v.lat : '';
+            document.getElementById('field-lng').value = v.lng != null ? v.lng : '';
+            document.getElementById('field-date-entered').value = v.dateEntered || getTodayISO();
+            document.getElementById('field-date-visited').value = v.dateVisited || '';
+
+            const sourceSelect = document.getElementById('field-source');
+            const sourceCustom = document.getElementById('field-source-custom');
+            const standardSources = ['Facebook', 'Instagram', 'Find Me Gluten Free', 'Friend / Word of Mouth', 'Coeliac Australia', 'Google Maps'];
+            if (!v.source || standardSources.includes(v.source)) {
+                sourceSelect.value = v.source || 'Instagram';
+                sourceCustom.classList.add('hidden');
+                sourceCustom.value = '';
+            } else {
+                sourceSelect.value = '__NEW_SOURCE__';
+                sourceCustom.classList.remove('hidden');
+                sourceCustom.value = v.source;
+            }
+
+            document.getElementById('field-source-url').value = v.sourceUrl || '';
+            document.getElementById('field-comments').value = v.comments || '';
+            document.getElementById('field-visit-comments').value = v.visitComments || '';
+
+            const selectedMeals = new Set(v.mealTypes || []);
+            document.querySelectorAll('input[name="mealType"]').forEach(cb => {
+                cb.checked = selectedMeals.has(cb.value);
+            });
+
+            venueModal.classList.remove('hidden');
+        };
+
+        function closeVenueModal() {
+            venueModal.classList.add('hidden');
+        }
+
+        document.getElementById('open-add-modal-btn').addEventListener('click', openAddModal);
+        document.getElementById('mobile-bar-add-btn').addEventListener('click', openAddModal);
+        document.getElementById('empty-add-btn').addEventListener('click', openAddModal);
+        document.querySelectorAll('.close-modal-btn').forEach(btn => btn.addEventListener('click', closeVenueModal));
+
+        document.getElementById('field-city').addEventListener('change', (e) => {
+            const customInput = document.getElementById('field-city-custom');
+            if (e.target.value === '__NEW__') {
+                customInput.classList.remove('hidden');
+                customInput.focus();
+            } else {
+                customInput.classList.add('hidden');
+            }
+        });
+
+        document.getElementById('field-source').addEventListener('change', (e) => {
+            const customInput = document.getElementById('field-source-custom');
+            if (e.target.value === '__NEW_SOURCE__') {
+                customInput.classList.remove('hidden');
+                customInput.focus();
+            } else {
+                customInput.classList.add('hidden');
+            }
+        });
+
+        // Geocode Address via Photon (OpenStreetMap geocoder)
+        document.getElementById('geocode-address-btn').addEventListener('click', async () => {
+            const address = document.getElementById('field-address').value.trim();
+            const suburb = document.getElementById('field-suburb').value.trim();
+            const citySelectVal = document.getElementById('field-city').value;
+            const city = citySelectVal === '__NEW__'
+                ? document.getElementById('field-city-custom').value.trim()
+                : citySelectVal;
+
+            const queryParts = [address, suburb, city, 'Australia'].filter(Boolean);
+            if (queryParts.length <= 1) {
+                showToast('Enter a street address, suburb, or city first.', 'info');
+                return;
+            }
+
+            const btn = document.getElementById('geocode-address-btn');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Locating...`;
+
+            try {
+                const q = encodeURIComponent(queryParts.join(', '));
+                const resp = await fetch(`https://photon.komoot.io/api/?q=${q}&limit=1`);
+                const data = await resp.json();
+                if (data && Array.isArray(data.features) && data.features.length > 0) {
+                    const coords = data.features[0].geometry.coordinates; // [lng, lat]
+                    document.getElementById('field-lng').value = Number(coords[0]).toFixed(6);
+                    document.getElementById('field-lat').value = Number(coords[1]).toFixed(6);
+                    showToast('Map coordinates found and populated!');
+                } else {
+                    showToast('Could not find exact coordinates. You can enter Lat/Lng manually.', 'info');
+                }
+            } catch (err) {
+                console.error('Geocode error:', err);
+                showToast('Map lookup failed. Enter coordinates manually if needed.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        });
+
+        // Save Venue (Add or Update)
+        venueForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const id = document.getElementById('venue-id').value;
+            const cityVal = document.getElementById('field-city').value === '__NEW__'
+                ? document.getElementById('field-city-custom').value.trim()
+                : document.getElementById('field-city').value;
+
+            const sourceVal = document.getElementById('field-source').value === '__NEW_SOURCE__'
+                ? document.getElementById('field-source-custom').value.trim()
+                : document.getElementById('field-source').value;
+
+            const mealTypes = Array.from(document.querySelectorAll('input[name="mealType"]:checked')).map(cb => cb.value);
+            const latRaw = document.getElementById('field-lat').value.trim();
+            const lngRaw = document.getElementById('field-lng').value.trim();
+
+            const venuePayload = {
+                isSample: false,
+                category: document.getElementById('field-category').value,
+                name: document.getElementById('field-name').value.trim(),
+                city: cityVal || 'Brisbane',
+                suburb: document.getElementById('field-suburb').value.trim(),
+                foodType: document.getElementById('field-food-type').value.trim(),
+                website: document.getElementById('field-website').value.trim(),
+                mealTypes,
+                address: document.getElementById('field-address').value.trim(),
+                lat: latRaw !== '' ? parseFloat(latRaw) : null,
+                lng: lngRaw !== '' ? parseFloat(lngRaw) : null,
+                dateEntered: document.getElementById('field-date-entered').value || getTodayISO(),
+                dateVisited: document.getElementById('field-date-visited').value || '',
+                source: sourceVal || '',
+                sourceUrl: document.getElementById('field-source-url').value.trim(),
+                comments: document.getElementById('field-comments').value.trim(),
+                visitComments: document.getElementById('field-visit-comments').value.trim(),
+                updatedAt: new Date().toISOString()
+            };
+
+            if (!venuePayload.name || !venuePayload.suburb) {
+                showToast('Please provide both Venue Name and Suburb.', 'error');
+                return;
+            }
+
+            try {
+                if (!db || !currentUser) {
+                    if (id) {
+                        venues = venues.map(v => v.id === id ? { ...v, ...venuePayload } : v);
+                        showToast('Venue updated locally.');
+                    } else {
+                        venues.unshift({ id: 'local-' + Date.now(), ...venuePayload });
+                        showToast('Venue added locally.');
+                    }
+                    refreshUI();
+                    closeVenueModal();
+                    return;
+                }
+
+                const colRef = getVenuesCollectionRef();
+                if (id) {
+                    const docRef = doc(colRef, id);
+                    await updateDoc(docRef, venuePayload);
+                    showToast(`Updated "${venuePayload.name}" for family.`);
+                } else {
+                    await addDoc(colRef, { ...venuePayload, createdAt: new Date().toISOString() });
+                    showToast(`Added "${venuePayload.name}" to shared family list!`);
+                }
+                closeVenueModal();
+            } catch (err) {
+                console.error('Error saving venue:', err);
+                showToast('Failed to save venue to cloud.', 'error');
+            }
+        });
+
+        // --- Venue Detail & Quick Visit Logger Modal ---
+        const detailModal = document.getElementById('detail-modal');
+
+        window.openDetailModal = function(id) {
+            const v = venues.find(item => item.id === id);
+            if (!v) return;
+
+            const dist = calculateDistanceKm(refLocation.lat, refLocation.lng, v.lat, v.lng);
+            const isCoeliac = v.category === 'Coeliac';
+            const badgeClass = isCoeliac
+                ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                : 'bg-amber-100 text-amber-800 border-amber-200';
+
+            document.getElementById('detail-modal-content').innerHTML = `
+                <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-start justify-between gap-4">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeClass}">
+                                <i class="fa-solid ${isCoeliac ? 'fa-shield-heart' : 'fa-utensils'}"></i> ${escapeHtml(v.category)}
+                            </span>
+                            ${dist !== null ? `<span class="text-xs font-semibold text-slate-600 bg-white px-2.5 py-0.5 rounded-full border border-slate-200">
+                                <i class="fa-solid fa-location-dot text-emerald-600"></i> ${dist.toFixed(1)} km from ${escapeHtml(refLocation.label)}
+                            </span>` : ''}
+                        </div>
+                        <h2 class="font-display font-bold text-xl text-slate-900 mt-1.5">${escapeHtml(v.name)}</h2>
+                        <p class="text-xs text-slate-500">${escapeHtml(v.foodType || 'General Dining')} • ${escapeHtml(v.suburb)}, ${escapeHtml(v.city)}</p>
+                    </div>
+                    <button type="button" onclick="window.closeDetailModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <div class="p-6 space-y-4 text-sm max-h-[75vh] overflow-y-auto">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 text-xs">
+                        <div><strong class="text-slate-700">Address:</strong> <span class="text-slate-600">${escapeHtml(v.address || 'Not provided')}</span></div>
+                        <div><strong class="text-slate-700">Meals:</strong> <span class="text-slate-600">${escapeHtml((v.mealTypes || []).join(', ') || 'Not specified')}</span></div>
+                        <div><strong class="text-slate-700">Date Entered:</strong> <span class="text-slate-600">${escapeHtml(v.dateEntered || '—')}</span></div>
+                        <div><strong class="text-slate-700">Source:</strong> <span class="text-slate-600">${escapeHtml(v.source || '—')}</span></div>
+                        ${v.website ? `<div class="sm:col-span-2"><strong class="text-slate-700">Website:</strong> <a href="${escapeHtml(v.website)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline break-all">${escapeHtml(v.website)}</a></div>` : ''}
+                        ${v.sourceUrl ? `<div class="sm:col-span-2"><strong class="text-slate-700">Source Post:</strong> <a href="${escapeHtml(v.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline break-all">${escapeHtml(v.sourceUrl)}</a></div>` : ''}
+                    </div>
+
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-700 uppercase mb-1">General Comments / Coeliac Notes</h4>
+                        <p class="text-slate-700 bg-white border border-slate-200 rounded-xl p-3 text-xs leading-relaxed">${escapeHtml(v.comments || 'No general notes recorded.')}</p>
+                    </div>
+
+                    <!-- Quick Visit Logger -->
+                    <form id="quick-visit-form" onsubmit="window.saveQuickVisit(event, '${v.id}')" class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-4 space-y-3">
+                        <h4 class="text-xs font-bold text-emerald-900 uppercase flex items-center gap-1.5">
+                            <i class="fa-solid fa-clipboard-check"></i> Visit Log & Comments from Visit
+                        </h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Date Visited</label>
+                                <input type="date" id="quick-date-visited" value="${escapeHtml(v.dateVisited || getTodayISO())}" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Comments from Visit</label>
+                                <textarea id="quick-visit-comments" rows="2" placeholder="How did the visit go? Safe dishes, staff knowledge, tips..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs">${escapeHtml(v.visitComments || '')}</textarea>
+                            </div>
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-check"></i> Save Visit Log
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                    <a href="${buildGoogleMapsUrl(v)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 text-xs font-semibold text-emerald-700 bg-emerald-100 hover:bg-emerald-200 rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-map-location-dot"></i> Directions in Google Maps
+                    </a>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="window.closeDetailModal(); window.openEditModal('${v.id}')" class="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-xl transition">
+                            <i class="fa-solid fa-pen"></i> Full Edit
+                        </button>
+                        <button type="button" onclick="window.closeDetailModal()" class="px-4 py-2 text-xs font-semibold text-white bg-slate-800 hover:bg-slate-700 rounded-xl transition">
+                            Close
+                        </button>
+                    </div>
+                </div>
+            `;
+            detailModal.classList.remove('hidden');
+        };
+
+        window.closeDetailModal = function() {
+            detailModal.classList.add('hidden');
+        };
+
+        window.saveQuickVisit = async function(e, id) {
+            e.preventDefault();
+            const dateVisited = document.getElementById('quick-date-visited').value;
+            const visitComments = document.getElementById('quick-visit-comments').value.trim();
+
+            try {
+                if (!db || !currentUser) {
+                    venues = venues.map(v => v.id === id ? { ...v, dateVisited, visitComments } : v);
+                    refreshUI();
+                    showToast('Visit details saved locally.');
+                    window.closeDetailModal();
+                    return;
+                }
+                const docRef = doc(getVenuesCollectionRef(), id);
+                await updateDoc(docRef, { dateVisited, visitComments, updatedAt: new Date().toISOString() });
+                showToast('Visit log updated for family!');
+                window.closeDetailModal();
+            } catch (err) {
+                console.error('Quick visit error:', err);
+                showToast('Could not save visit details.', 'error');
+            }
+        };
+
+        // --- Delete Venue Modal ---
+        const deleteModal = document.getElementById('delete-modal');
+
+        window.promptDeleteVenue = function(id) {
+            const v = venues.find(item => item.id === id);
+            if (!v) return;
+            pendingDeleteId = id;
+            document.getElementById('delete-venue-name').textContent = v.name;
+            deleteModal.classList.remove('hidden');
+        };
+
+        document.getElementById('cancel-delete-btn').addEventListener('click', () => {
+            pendingDeleteId = null;
+            deleteModal.classList.add('hidden');
+        });
+
+        document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+            if (!pendingDeleteId) return;
+            const idToDelete = pendingDeleteId;
+            pendingDeleteId = null;
+            deleteModal.classList.add('hidden');
+
+            try {
+                if (!db || !currentUser) {
+                    venues = venues.filter(v => v.id !== idToDelete);
+                    refreshUI();
+                    showToast('Venue removed.');
+                    return;
+                }
+                await deleteDoc(doc(getVenuesCollectionRef(), idToDelete));
+                showToast('Venue deleted from shared family list.');
+            } catch (err) {
+                console.error('Delete error:', err);
+                showToast('Failed to delete venue.', 'error');
+            }
+        });
+
+        // --- Family Sharing Modal Logic ---
+        const shareModal = document.getElementById('share-modal');
+
+        function openShareModal() {
+            document.getElementById('share-current-code-display').value = familySpaceId;
+            document.getElementById('custom-family-code-input').value = '';
+            shareModal.classList.remove('hidden');
+        }
+
+        function closeShareModal() {
+            shareModal.classList.add('hidden');
+        }
+
+        function getFamilyShareUrl(code) {
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.set('family', code);
+                return url.toString();
+            } catch {
+                return `?family=${encodeURIComponent(code)}`;
+            }
+        }
+
+        document.getElementById('open-share-modal-btn').addEventListener('click', openShareModal);
+        document.getElementById('mobile-bar-share-btn').addEventListener('click', openShareModal);
+        document.getElementById('close-share-modal-btn').addEventListener('click', closeShareModal);
+
+        document.getElementById('copy-family-link-btn').addEventListener('click', async () => {
+            const shareUrl = getFamilyShareUrl(familySpaceId);
+            try {
+                await navigator.clipboard.writeText(shareUrl);
+                showToast(`Invite link copied for "${familySpaceId}"!`);
+            } catch {
+                const tempInput = document.createElement('input');
+                tempInput.value = shareUrl;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                tempInput.remove();
+                showToast(`Invite link copied for "${familySpaceId}"!`);
+            }
+        });
+
+        document.getElementById('switch-family-space-btn').addEventListener('click', () => {
+            const rawInput = document.getElementById('custom-family-code-input').value;
+            if (!rawInput.trim()) {
+                showToast('Enter a Family Space code first.', 'info');
+                return;
+            }
+            const nextCode = sanitizeFamilyCode(rawInput);
+            familySpaceId = nextCode;
+
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.set('family', nextCode);
+                window.history.replaceState({}, '', url.toString());
+            } catch (_) {}
+
+            updateFamilySpaceHeaderUI();
+            if (currentUser && db) {
+                subscribeToVenues(currentUser);
+            }
+            showToast(`Switched to Family Space "${nextCode}"`);
+            closeShareModal();
+        });
+
+        // --- Reference Location & Distance Controls ---
+        function updateRefBadge() {
+            document.getElementById('ref-location-badge').textContent =
+                `${refLocation.label} (${refLocation.lat.toFixed(4)}, ${refLocation.lng.toFixed(4)})`;
+        }
+
+        document.getElementById('city-hub-select').addEventListener('change', (e) => {
+            const val = e.target.value;
+            const customBox = document.getElementById('custom-coords-box');
+            if (val === 'custom') {
+                customBox.classList.remove('hidden');
+                return;
+            }
+            customBox.classList.add('hidden');
+            const [label, latStr, lngStr] = val.split('|');
+            refLocation = { lat: parseFloat(latStr), lng: parseFloat(lngStr), label };
+            updateRefBadge();
+            refreshUI();
+            showToast(`Reference point set to ${label}`);
+        });
+
+        document.getElementById('apply-custom-coords-btn').addEventListener('click', () => {
+            const lat = parseFloat(document.getElementById('custom-ref-lat').value);
+            const lng = parseFloat(document.getElementById('custom-ref-lng').value);
+            if (isNaN(lat) || isNaN(lng)) {
+                showToast('Please enter valid latitude and longitude numbers.', 'error');
+                return;
+            }
+            refLocation = { lat, lng, label: 'Custom Point' };
+            updateRefBadge();
+            refreshUI();
+            showToast('Custom reference coordinates applied.');
+        });
+
+        document.getElementById('use-gps-btn').addEventListener('click', () => {
+            if (!navigator.geolocation) {
+                showToast('Geolocation is not supported by your browser.', 'error');
+                return;
+            }
+            const btn = document.getElementById('use-gps-btn');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Locating...`;
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    refLocation = {
+                        lat: pos.coords.latitude,
+                        lng: pos.coords.longitude,
+                        label: 'My Current Location'
+                    };
+                    updateRefBadge();
+                    refreshUI();
+                    showToast('Updated reference point to your current location!');
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                },
+                (err) => {
+                    console.warn('Geolocation error:', err);
+                    showToast('Unable to access location. Select a city hub or enter coordinates.', 'info');
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                },
+                { timeout: 8000 }
+            );
+        });
+
+        // --- Filter, Sort & View Listeners ---
+        ['filter-search', 'filter-category', 'filter-city', 'filter-meal', 'filter-visited', 'filter-source', 'filter-distance'].forEach(id => {
+            document.getElementById(id).addEventListener('input', refreshUI);
+            document.getElementById(id).addEventListener('change', refreshUI);
+        });
+
+        document.getElementById('reset-filters-btn').addEventListener('click', () => {
+            document.getElementById('filter-search').value = '';
+            document.getElementById('filter-category').value = 'ALL';
+            document.getElementById('filter-city').value = 'ALL';
+            document.getElementById('filter-meal').value = 'ALL';
+            document.getElementById('filter-visited').value = 'ALL';
+            document.getElementById('filter-source').value = 'ALL';
+            document.getElementById('filter-distance').value = 'ANY';
+            refreshUI();
+            showToast('Filters reset.');
+        });
+
+        document.querySelectorAll('th[data-sort]').forEach(th => {
+            th.addEventListener('click', () => {
+                const key = th.getAttribute('data-sort');
+                if (sortState.key === key) {
+                    sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+                } else {
+                    sortState.key = key;
+                    sortState.dir = 'asc';
+                }
+                refreshUI();
+            });
+        });
+
+        function syncViewToggleButtons() {
+            const tableBtn = document.getElementById('view-table-btn');
+            const cardsBtn = document.getElementById('view-cards-btn');
+            const mapBtn = document.getElementById('view-map-btn');
+            const tableSec = document.getElementById('table-view-section');
+            const cardsSec = document.getElementById('cards-view-section');
+            const mapSec = document.getElementById('map-view-section');
+
+            const inactiveClass = 'px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition';
+            const activeClass = 'px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm flex items-center gap-1.5 transition';
+
+            tableBtn.className = inactiveClass;
+            cardsBtn.className = inactiveClass;
+            mapBtn.className = inactiveClass;
+
+            tableSec.classList.add('hidden');
+            cardsSec.classList.add('hidden');
+            mapSec.classList.add('hidden');
+
+            if (currentView === 'table') {
+                tableBtn.className = activeClass;
+                tableSec.classList.remove('hidden');
+            } else if (currentView === 'cards') {
+                cardsBtn.className = activeClass;
+                cardsSec.classList.remove('hidden');
+            } else {
+                mapBtn.className = activeClass;
+                mapSec.classList.remove('hidden');
+                renderMap(getFilteredAndSortedVenues());
+            }
+        }
+
+        document.getElementById('view-table-btn').addEventListener('click', () => {
+            currentView = 'table';
+            syncViewToggleButtons();
+        });
+
+        document.getElementById('view-cards-btn').addEventListener('click', () => {
+            currentView = 'cards';
+            syncViewToggleButtons();
+        });
+
+        document.getElementById('view-map-btn').addEventListener('click', () => {
+            currentView = 'map';
+            syncViewToggleButtons();
+        });
+
+        // --- Data Dropdown Menu, Native Excel (.xlsx) Export, CSV & Import ---
+        const dataMenuBtn = document.getElementById('data-menu-btn');
+        const dataMenuDropdown = document.getElementById('data-menu-dropdown');
+
+        dataMenuBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            dataMenuDropdown.classList.toggle('hidden');
+        });
+
+        document.addEventListener('click', () => {
+            dataMenuDropdown.classList.add('hidden');
+        });
+
+        function buildExportRows(list) {
+            return list.map(v => ({
+                'Category': v.category || '',
+                'Name': v.name || '',
+                'City': v.city || '',
+                'Suburb': v.suburb || '',
+                'Food Type': v.foodType || '',
+                'Meal Types': (v.mealTypes || []).join(', '),
+                'Address': v.address || '',
+                'Latitude': v.lat != null ? v.lat : '',
+                'Longitude': v.lng != null ? v.lng : '',
+                [`Distance from ${refLocation.label} (km)`]: v.computedDistance !== null ? Number(v.computedDistance.toFixed(1)) : '',
+                'Website': v.website || '',
+                'Date Entered': v.dateEntered || '',
+                'Date Visited': v.dateVisited || '',
+                'Source': v.source || '',
+                'Source URL': v.sourceUrl || '',
+                'Comments': v.comments || '',
+                'Comments from Visit': v.visitComments || ''
+            }));
+        }
+
+        function exportToExcelXlsx() {
+            const rows = buildExportRows(getFilteredAndSortedVenues());
+            if (rows.length === 0) {
+                showToast('No venues to export.', 'info');
+                return;
+            }
+            if (typeof XLSX === 'undefined') {
+                showToast('Excel exporter library not loaded.', 'error');
+                return;
+            }
+
+            const worksheet = XLSX.utils.json_to_sheet(rows);
+            worksheet['!cols'] = [
+                { wch: 14 }, { wch: 28 }, { wch: 16 }, { wch: 18 }, { wch: 24 },
+                { wch: 24 }, { wch: 32 }, { wch: 12 }, { wch: 12 }, { wch: 22 },
+                { wch: 28 }, { wch: 14 }, { wch: 14 }, { wch: 20 }, { wch: 32 },
+                { wch: 36 }, { wch: 36 }
+            ];
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Venues');
+            XLSX.writeFile(workbook, `safeplate-${familySpaceId}-${getTodayISO()}.xlsx`);
+            showToast(`Exported ${rows.length} venue(s) to Excel (.xlsx)!`);
+        }
+
+        function exportToCsv() {
+            const rows = buildExportRows(getFilteredAndSortedVenues());
+            if (rows.length === 0) {
+                showToast('No venues to export.', 'info');
+                return;
+            }
+
+            const headers = Object.keys(rows[0]);
+            const csvLines = [
+                headers.map(h => `"${String(h).replace(/"/g, '""')}"`).join(','),
+                ...rows.map(row =>
+                    headers.map(h => `"${String(row[h] ?? '').replace(/"/g, '""')}"`).join(',')
+                )
+            ];
+
+            const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `safeplate-${familySpaceId}-${getTodayISO()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`Exported ${rows.length} venue(s) to CSV.`);
+        }
+
+        document.getElementById('quick-export-xlsx-btn').addEventListener('click', exportToExcelXlsx);
+        document.getElementById('export-xlsx-btn').addEventListener('click', exportToExcelXlsx);
+        document.getElementById('export-csv-btn').addEventListener('click', exportToCsv);
+
+        document.getElementById('seed-samples-btn').addEventListener('click', () => seedSampleVenues(true));
+        document.getElementById('clear-samples-btn').addEventListener('click', clearSampleVenues);
+
+        // Import Excel (.xlsx / .xls) or CSV (.csv)
+        document.getElementById('import-file-input').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            try {
+                const buffer = await file.arrayBuffer();
+                const workbook = XLSX.read(buffer, { type: 'array' });
+                const firstSheetName = workbook.SheetNames[0];
+                const rawRows = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheetName], { defval: '' });
+
+                if (!Array.isArray(rawRows) || rawRows.length === 0) {
+                    showToast('No rows found in imported file.', 'info');
+                    return;
+                }
+
+                let importedCount = 0;
+                const colRef = db && currentUser ? getVenuesCollectionRef() : null;
+                const batch = colRef ? writeBatch(db) : null;
+
+                rawRows.forEach((r) => {
+                    const name = String(r['Name'] || r['Venue Name'] || r['name'] || '').trim();
+                    const suburb = String(r['Suburb'] || r['suburb'] || '').trim();
+                    if (!name) return;
+
+                    const mealsRaw = String(r['Meal Types'] || r['Meal Type'] || r['mealTypes'] || '');
+                    const mealTypes = mealsRaw
+                        ? mealsRaw.split(/[,;|]/).map(s => s.trim()).filter(Boolean)
+                        : [];
+
+                    const latVal = parseFloat(r['Latitude'] || r['lat']);
+                    const lngVal = parseFloat(r['Longitude'] || r['lng']);
+
+                    const newVenue = {
+                        isSample: false,
+                        category: (r['Category'] || r['category']) === 'Non Celiac' ? 'Non Celiac' : 'Coeliac',
+                        name,
+                        city: String(r['City'] || r['city'] || 'Brisbane').trim() || 'Brisbane',
+                        suburb: suburb || 'CBD',
+                        foodType: String(r['Food Type'] || r['foodType'] || '').trim(),
+                        mealTypes,
+                        address: String(r['Address'] || r['address'] || '').trim(),
+                        lat: !isNaN(latVal) ? latVal : null,
+                        lng: !isNaN(lngVal) ? lngVal : null,
+                        website: String(r['Website'] || r['website'] || '').trim(),
+                        dateEntered: String(r['Date Entered'] || r['dateEntered'] || getTodayISO()).trim(),
+                        dateVisited: String(r['Date Visited'] || r['dateVisited'] || '').trim(),
+                        source: String(r['Source'] || r['source'] || '').trim(),
+                        sourceUrl: String(r['Source URL'] || r['sourceUrl'] || '').trim(),
+                        comments: String(r['Comments'] || r['comments'] || '').trim(),
+                        visitComments: String(r['Comments from Visit'] || r['visitComments'] || '').trim(),
+                        createdAt: new Date().toISOString()
+                    };
+
+                    if (batch && colRef) {
+                        batch.set(doc(colRef), newVenue);
+                    } else {
+                        venues.unshift({ id: 'imp-' + Date.now() + '-' + importedCount, ...newVenue });
+                    }
+                    importedCount++;
+                });
+
+                if (batch && importedCount > 0) {
+                    await batch.commit();
+                } else if (importedCount > 0) {
+                    refreshUI();
+                }
+
+                showToast(`Imported ${importedCount} venue(s) into "${familySpaceId}"!`);
+            } catch (err) {
+                console.error('Import error:', err);
+                showToast('Could not read file. Please check the Excel/CSV format.', 'error');
+            } finally {
+                e.target.value = '';
+            }
+        });
+
+        // Start App
+        updateRefBadge();
+        initApp();
+    </script>
+</body>
+</html>
