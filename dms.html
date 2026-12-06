@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,7 +10,9 @@
     <!-- Google Fonts: Inter & Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+        rel="stylesheet">
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -18,7 +21,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
 
     <!-- Leaflet CSS & JS for Interactive Map -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
     <!-- SheetJS (xlsx) for Native Excel Export & Import -->
@@ -42,28 +45,34 @@
             background-color: #f8fafc;
             color: #0f172a;
         }
+
         /* Custom subtle scrollbars */
         .table-container::-webkit-scrollbar {
             height: 8px;
             width: 8px;
         }
+
         .table-container::-webkit-scrollbar-track {
             background: #f1f5f9;
             border-radius: 8px;
         }
+
         .table-container::-webkit-scrollbar-thumb {
             background: #cbd5e1;
             border-radius: 8px;
         }
+
         .table-container::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
+
         /* Leaflet map container height */
         #venues-map {
             height: 520px;
             width: 100%;
             z-index: 10;
         }
+
         .custom-pin {
             display: flex;
             align-items: center;
@@ -74,6 +83,7 @@
             color: white;
             font-weight: bold;
         }
+
         /* Sticky first column on mobile horizontal scroll */
         @media (max-width: 768px) {
             .sticky-col {
@@ -83,20 +93,25 @@
                 z-index: 15;
                 box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.08);
             }
+
             thead .sticky-col {
                 background-color: #f8fafc;
                 z-index: 20;
             }
+
             tr:hover .sticky-col {
                 background-color: #f8fafc;
             }
         }
     </style>
 </head>
+
 <body class="min-h-screen flex flex-col antialiased pb-20 sm:pb-0">
 
     <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed bottom-20 sm:bottom-5 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <div id="toast-container"
+        class="fixed bottom-20 sm:bottom-5 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none">
+    </div>
 
     <!-- Top Navigation Header -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
@@ -104,7 +119,8 @@
             <div class="flex flex-wrap items-center justify-between py-3 gap-2.5">
                 <!-- Brand & Live Sync -->
                 <div class="flex items-center gap-2.5 sm:gap-3">
-                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-white shadow-sm shrink-0">
+                    <div
+                        class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-white shadow-sm shrink-0">
                         <i class="fa-solid fa-wheat-awn-circle-exclamation text-base sm:text-lg"></i>
                     </div>
                     <div>
@@ -121,43 +137,56 @@
                 <!-- Primary Actions -->
                 <div class="flex items-center gap-1.5 sm:gap-2.5">
                     <!-- Family Space Share Button -->
-                    <button id="open-share-modal-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition" title="Share with family or switch Family Space">
+                    <button id="open-share-modal-btn" type="button"
+                        class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition"
+                        title="Share with family or switch Family Space">
                         <i class="fa-solid fa-users text-emerald-600"></i>
-                        <span id="header-family-code" class="max-w-[90px] sm:max-w-[130px] truncate">family-shared</span>
+                        <span id="header-family-code"
+                            class="max-w-[90px] sm:max-w-[130px] truncate">family-shared</span>
                         <i class="fa-solid fa-share-nodes text-[11px] text-emerald-600 ml-0.5"></i>
                     </button>
 
                     <!-- Direct Excel Export Button (Desktop) -->
-                    <button id="quick-export-xlsx-btn" type="button" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition" title="Download Excel (.xlsx) spreadsheet">
+                    <button id="quick-export-xlsx-btn" type="button"
+                        class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition"
+                        title="Download Excel (.xlsx) spreadsheet">
                         <i class="fa-solid fa-file-excel text-emerald-600"></i>
                         <span>Export Excel</span>
                     </button>
 
                     <!-- Export / Import / Data Menu -->
                     <div class="relative inline-block text-left">
-                        <button id="data-menu-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition">
+                        <button id="data-menu-btn" type="button"
+                            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition">
                             <i class="fa-solid fa-file-arrow-down text-slate-500"></i>
                             <span class="hidden sm:inline">Export / Import</span>
                             <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
                         </button>
-                        <div id="data-menu-dropdown" class="hidden origin-top-right absolute right-0 mt-2 w-60 rounded-xl shadow-xl bg-white ring-1 ring-black ring-opacity-5 divide-y divide-slate-100 z-40">
+                        <div id="data-menu-dropdown"
+                            class="hidden origin-top-right absolute right-0 mt-2 w-60 rounded-xl shadow-xl bg-white ring-1 ring-black ring-opacity-5 divide-y divide-slate-100 z-40">
                             <div class="py-1">
-                                <button id="export-xlsx-btn" type="button" class="w-full text-left px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-emerald-50 flex items-center gap-2.5">
+                                <button id="export-xlsx-btn" type="button"
+                                    class="w-full text-left px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-emerald-50 flex items-center gap-2.5">
                                     <i class="fa-solid fa-file-excel text-emerald-600 w-4"></i> Export Excel (.xlsx)
                                 </button>
-                                <button id="export-csv-btn" type="button" class="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+                                <button id="export-csv-btn" type="button"
+                                    class="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
                                     <i class="fa-solid fa-file-csv text-teal-600 w-4"></i> Export CSV (.csv)
                                 </button>
-                                <label class="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
+                                <label
+                                    class="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
                                     <i class="fa-solid fa-file-import text-blue-600 w-4"></i> Import Excel / CSV
                                     <input type="file" id="import-file-input" accept=".xlsx,.xls,.csv" class="hidden">
                                 </label>
                             </div>
                             <div class="py-1">
-                                <button id="seed-samples-btn" type="button" class="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
-                                    <i class="fa-solid fa-wand-magic-sparkles text-amber-500 w-4"></i> Restore Sample Venues
+                                <button id="seed-samples-btn" type="button"
+                                    class="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+                                    <i class="fa-solid fa-wand-magic-sparkles text-amber-500 w-4"></i> Restore Sample
+                                    Venues
                                 </button>
-                                <button id="clear-samples-btn" type="button" class="w-full text-left px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 flex items-center gap-2.5">
+                                <button id="clear-samples-btn" type="button"
+                                    class="w-full text-left px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 flex items-center gap-2.5">
                                     <i class="fa-solid fa-broom text-rose-500 w-4"></i> Clear Sample Venues
                                 </button>
                             </div>
@@ -165,7 +194,8 @@
                     </div>
 
                     <!-- Desktop Add Venue Button -->
-                    <button id="open-add-modal-btn" type="button" class="hidden sm:inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition">
+                    <button id="open-add-modal-btn" type="button"
+                        class="hidden sm:inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition">
                         <i class="fa-solid fa-plus"></i>
                         <span>Add Venue</span>
                     </button>
@@ -175,11 +205,14 @@
     </header>
 
     <!-- Mobile Sticky Bottom Action Bar -->
-    <div class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shadow-lg">
-        <button id="mobile-bar-share-btn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 active:bg-slate-200">
+    <div
+        class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shadow-lg">
+        <button id="mobile-bar-share-btn" type="button"
+            class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 active:bg-slate-200">
             <i class="fa-solid fa-share-nodes text-emerald-600"></i> Share Family
         </button>
-        <button id="mobile-bar-add-btn" type="button" class="flex-[1.5] py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:bg-emerald-700">
+        <button id="mobile-bar-add-btn" type="button"
+            class="flex-[1.5] py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:bg-emerald-700">
             <i class="fa-solid fa-plus"></i> Add Food Venue
         </button>
     </div>
@@ -189,7 +222,8 @@
 
         <!-- KPI Summary Cards -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+            <div
+                class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
                 <div>
                     <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Venues</p>
                     <p id="stat-total" class="text-2xl font-display font-bold text-slate-900 mt-0.5">0</p>
@@ -199,7 +233,8 @@
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+            <div
+                class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
                 <div>
                     <p class="text-xs font-medium text-emerald-600 uppercase tracking-wider">Coeliac Safe</p>
                     <p id="stat-coeliac" class="text-2xl font-display font-bold text-emerald-700 mt-0.5">0</p>
@@ -209,7 +244,8 @@
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+            <div
+                class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
                 <div>
                     <p class="text-xs font-medium text-blue-600 uppercase tracking-wider">Visited</p>
                     <p id="stat-visited" class="text-2xl font-display font-bold text-blue-700 mt-0.5">0</p>
@@ -219,7 +255,8 @@
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+            <div
+                class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
                 <div>
                     <p class="text-xs font-medium text-amber-600 uppercase tracking-wider">Wishlist</p>
                     <p id="stat-wishlist" class="text-2xl font-display font-bold text-amber-700 mt-0.5">0</p>
@@ -234,28 +271,33 @@
         <section class="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-4 shadow-sm">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="flex items-start sm:items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                    <div
+                        class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
                         <i class="fa-solid fa-location-crosshairs text-lg"></i>
                     </div>
                     <div>
                         <h2 class="text-sm font-semibold text-white flex items-center gap-2">
                             Distance & Map Reference Point
-                            <span id="ref-location-badge" class="text-[11px] font-normal px-2 py-0.5 rounded-full bg-white/10 text-emerald-300">
+                            <span id="ref-location-badge"
+                                class="text-[11px] font-normal px-2 py-0.5 rounded-full bg-white/10 text-emerald-300">
                                 Brisbane CBD (-27.4705, 153.0260)
                             </span>
                         </h2>
                         <p class="text-xs text-slate-300 mt-0.5">
-                            Set your current location or choose a city hub to calculate distances and filter nearby dining spots.
+                            Set your current location or choose a city hub to calculate distances and filter nearby
+                            dining spots.
                         </p>
                     </div>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <button id="use-gps-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition shadow-xs">
+                    <button id="use-gps-btn" type="button"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition shadow-xs">
                         <i class="fa-solid fa-location-arrow"></i> Use My Location
                     </button>
 
-                    <select id="city-hub-select" class="text-xs bg-slate-700/90 border border-slate-600 text-white rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                    <select id="city-hub-select"
+                        class="text-xs bg-slate-700/90 border border-slate-600 text-white rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-400">
                         <option value="Brisbane|-27.4705|153.0260">Hub: Brisbane CBD</option>
                         <option value="Gold Coast|-28.0027|153.4300">Hub: Gold Coast (Surfers)</option>
                         <option value="Sunshine Coast|-26.6500|153.0667">Hub: Sunshine Coast (Maroochydore)</option>
@@ -265,9 +307,12 @@
                     </select>
 
                     <div id="custom-coords-box" class="hidden flex items-center gap-1.5">
-                        <input type="number" step="any" id="custom-ref-lat" placeholder="Lat" class="w-24 text-xs bg-slate-700 border border-slate-600 rounded-xl px-2.5 py-2 text-white placeholder-slate-400">
-                        <input type="number" step="any" id="custom-ref-lng" placeholder="Lng" class="w-24 text-xs bg-slate-700 border border-slate-600 rounded-xl px-2.5 py-2 text-white placeholder-slate-400">
-                        <button id="apply-custom-coords-btn" type="button" class="px-2.5 py-2 text-xs font-semibold bg-slate-600 hover:bg-slate-500 rounded-xl">Set</button>
+                        <input type="number" step="any" id="custom-ref-lat" placeholder="Lat"
+                            class="w-24 text-xs bg-slate-700 border border-slate-600 rounded-xl px-2.5 py-2 text-white placeholder-slate-400">
+                        <input type="number" step="any" id="custom-ref-lng" placeholder="Lng"
+                            class="w-24 text-xs bg-slate-700 border border-slate-600 rounded-xl px-2.5 py-2 text-white placeholder-slate-400">
+                        <button id="apply-custom-coords-btn" type="button"
+                            class="px-2.5 py-2 text-xs font-semibold bg-slate-600 hover:bg-slate-500 rounded-xl">Set</button>
                     </div>
                 </div>
             </div>
@@ -278,25 +323,33 @@
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <!-- Free-text Query Input -->
                 <div class="relative flex-1">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                    <input type="text" id="filter-search" placeholder="Query by venue name, suburb, cuisine, notes, or visit comments..." class="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                    <i
+                        class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" id="filter-search"
+                        placeholder="Query by venue name, suburb, cuisine, notes, or visit comments..."
+                        class="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
                 </div>
 
                 <!-- View Switcher & Reset Filters -->
                 <div class="flex items-center justify-between md:justify-end gap-2">
                     <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
-                        <button id="view-table-btn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm flex items-center gap-1.5 transition">
+                        <button id="view-table-btn" type="button"
+                            class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm flex items-center gap-1.5 transition">
                             <i class="fa-solid fa-table-list text-emerald-600"></i> <span>Table</span>
                         </button>
-                        <button id="view-cards-btn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition">
+                        <button id="view-cards-btn" type="button"
+                            class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition">
                             <i class="fa-solid fa-grip text-emerald-600"></i> <span>Cards</span>
                         </button>
-                        <button id="view-map-btn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition">
+                        <button id="view-map-btn" type="button"
+                            class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition">
                             <i class="fa-solid fa-map-location-dot text-emerald-600"></i> <span>Map</span>
                         </button>
                     </div>
 
-                    <button id="reset-filters-btn" type="button" class="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition" title="Reset all filters">
+                    <button id="reset-filters-btn" type="button"
+                        class="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition"
+                        title="Reset all filters">
                         <i class="fa-solid fa-rotate-left"></i> Reset
                     </button>
                 </div>
@@ -306,7 +359,8 @@
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-1">
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Category</label>
-                    <select id="filter-category" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <select id="filter-category"
+                        class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         <option value="ALL">All Categories</option>
                         <option value="Coeliac">Coeliac Only</option>
                         <option value="Non Celiac">Non Celiac Only</option>
@@ -315,14 +369,16 @@
 
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">City</label>
-                    <select id="filter-city" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <select id="filter-city"
+                        class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         <option value="ALL">All Cities</option>
                     </select>
                 </div>
 
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Meal Type</label>
-                    <select id="filter-meal" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <select id="filter-meal"
+                        class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         <option value="ALL">All Meals</option>
                         <option value="Breakfast">Breakfast</option>
                         <option value="Lunch">Lunch</option>
@@ -333,7 +389,8 @@
 
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Visit Status</label>
-                    <select id="filter-visited" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <select id="filter-visited"
+                        class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         <option value="ALL">Visited & Unvisited</option>
                         <option value="VISITED">Visited Only</option>
                         <option value="UNVISITED">Not Visited Yet</option>
@@ -342,14 +399,16 @@
 
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Source</label>
-                    <select id="filter-source" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <select id="filter-source"
+                        class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         <option value="ALL">All Sources</option>
                     </select>
                 </div>
 
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Max Distance</label>
-                    <select id="filter-distance" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <select id="filter-distance"
+                        class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         <option value="ANY">Any Distance</option>
                         <option value="2">Within 2 km</option>
                         <option value="5">Within 5 km</option>
@@ -362,8 +421,10 @@
 
             <!-- Active Results Counter -->
             <div class="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
-                <span>Showing <strong id="filtered-count" class="text-slate-800">0</strong> of <strong id="total-count-label" class="text-slate-800">0</strong> venues</span>
-                <span class="hidden sm:inline">Tip: Click column headers to sort or click a venue name to view details & log visits.</span>
+                <span>Showing <strong id="filtered-count" class="text-slate-800">0</strong> of <strong
+                        id="total-count-label" class="text-slate-800">0</strong> venues</span>
+                <span class="hidden sm:inline">Tip: Click column headers to sort or click a venue name to view details &
+                    log visits.</span>
             </div>
         </section>
 
@@ -372,8 +433,10 @@
             <div class="table-container overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider select-none">
-                            <th class="py-3.5 px-4 cursor-pointer hover:bg-slate-100 transition sticky-col" data-sort="name">
+                        <tr
+                            class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider select-none">
+                            <th class="py-3.5 px-4 cursor-pointer hover:bg-slate-100 transition sticky-col"
+                                data-sort="name">
                                 Venue & Food Type <i class="fa-solid fa-sort ml-1 text-slate-400"></i>
                             </th>
                             <th class="py-3.5 px-3 cursor-pointer hover:bg-slate-100 transition" data-sort="category">
@@ -387,7 +450,8 @@
                             </th>
                             <th class="py-3.5 px-3">Meal Types</th>
                             <th class="py-3.5 px-3">Source & Links</th>
-                            <th class="py-3.5 px-3 cursor-pointer hover:bg-slate-100 transition" data-sort="dateEntered">
+                            <th class="py-3.5 px-3 cursor-pointer hover:bg-slate-100 transition"
+                                data-sort="dateEntered">
                                 Dates <i class="fa-solid fa-sort ml-1 text-slate-400"></i>
                             </th>
                             <th class="py-3.5 px-4">Notes & Visit Comments</th>
@@ -402,14 +466,17 @@
 
             <!-- Empty State -->
             <div id="empty-state" class="hidden py-16 px-4 text-center">
-                <div class="w-16 h-16 mx-auto bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center text-2xl mb-4">
+                <div
+                    class="w-16 h-16 mx-auto bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center text-2xl mb-4">
                     <i class="fa-solid fa-utensils"></i>
                 </div>
                 <h3 class="text-base font-bold text-slate-900">No matching venues found</h3>
                 <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">
-                    Try adjusting your search filters, expanding your distance radius, or add a new dining spot to your shared family tracker.
+                    Try adjusting your search filters, expanding your distance radius, or add a new dining spot to your
+                    shared family tracker.
                 </p>
-                <button id="empty-add-btn" type="button" class="mt-4 inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition">
+                <button id="empty-add-btn" type="button"
+                    class="mt-4 inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition">
                     <i class="fa-solid fa-plus"></i> Add New Venue
                 </button>
             </div>
@@ -420,15 +487,18 @@
             <div id="venues-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <!-- Cards populated dynamically via JS -->
             </div>
-            <div id="cards-empty-state" class="hidden bg-white rounded-2xl border border-slate-200 py-14 px-4 text-center">
+            <div id="cards-empty-state"
+                class="hidden bg-white rounded-2xl border border-slate-200 py-14 px-4 text-center">
                 <p class="text-sm font-semibold text-slate-800">No matching venues found</p>
                 <p class="text-xs text-slate-500 mt-1">Try resetting filters or adding a new venue.</p>
             </div>
         </section>
 
         <!-- MAP VIEW SECTION -->
-        <section id="map-view-section" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <section id="map-view-section"
+            class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div
+                class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div class="flex items-center gap-4">
                     <span class="flex items-center gap-1.5 font-medium text-slate-700">
                         <span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span> Coeliac Venue
@@ -450,15 +520,19 @@
     </main>
 
     <!-- ADD / EDIT VENUE MODAL -->
-    <div id="venue-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden my-auto">
+    <div id="venue-modal"
+        class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div
+            class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden my-auto">
             <!-- Modal Header -->
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                 <div>
                     <h2 id="modal-title" class="font-display font-bold text-lg text-slate-900">Add New Food Venue</h2>
-                    <p class="text-xs text-slate-500">Enter Coeliac / dining details, map reference coordinates, and source links.</p>
+                    <p class="text-xs text-slate-500">Enter Coeliac / dining details, map reference coordinates, and
+                        source links.</p>
                 </div>
-                <button type="button" class="close-modal-btn w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center transition">
+                <button type="button"
+                    class="close-modal-btn w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center transition">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
@@ -470,24 +544,30 @@
                 <!-- Row 1: Category & Venue Name -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                        <label for="field-category" class="block text-xs font-bold text-slate-700 uppercase mb-1">Category *</label>
-                        <select id="field-category" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <label for="field-category"
+                            class="block text-xs font-bold text-slate-700 uppercase mb-1">Category *</label>
+                        <select id="field-category" required
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             <option value="Coeliac">Coeliac</option>
                             <option value="Non Celiac">Non Celiac</option>
                         </select>
                     </div>
 
                     <div class="sm:col-span-2">
-                        <label for="field-name" class="block text-xs font-bold text-slate-700 uppercase mb-1">Venue Name *</label>
-                        <input type="text" id="field-name" required placeholder="e.g., Nodo Donuts, Marchetti Cafe..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <label for="field-name" class="block text-xs font-bold text-slate-700 uppercase mb-1">Venue Name
+                            *</label>
+                        <input type="text" id="field-name" required placeholder="e.g., Nodo Donuts, Marchetti Cafe..."
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     </div>
                 </div>
 
                 <!-- Row 2: City, Suburb & Food Type -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                        <label for="field-city" class="block text-xs font-bold text-slate-700 uppercase mb-1">City *</label>
-                        <select id="field-city" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <label for="field-city" class="block text-xs font-bold text-slate-700 uppercase mb-1">City
+                            *</label>
+                        <select id="field-city"
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             <option value="Brisbane">Brisbane</option>
                             <option value="Gold Coast">Gold Coast</option>
                             <option value="Sunshine Coast">Sunshine Coast</option>
@@ -495,17 +575,23 @@
                             <option value="Melbourne">Melbourne</option>
                             <option value="__NEW__">+ Add New City...</option>
                         </select>
-                        <input type="text" id="field-city-custom" placeholder="Enter city name..." class="hidden mt-2 w-full bg-white border border-emerald-400 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <input type="text" id="field-city-custom" placeholder="Enter city name..."
+                            class="hidden mt-2 w-full bg-white border border-emerald-400 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     </div>
 
                     <div>
-                        <label for="field-suburb" class="block text-xs font-bold text-slate-700 uppercase mb-1">Suburb *</label>
-                        <input type="text" id="field-suburb" required placeholder="e.g., Newstead, Broadbeach..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <label for="field-suburb" class="block text-xs font-bold text-slate-700 uppercase mb-1">Suburb
+                            *</label>
+                        <input type="text" id="field-suburb" required placeholder="e.g., Newstead, Broadbeach..."
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     </div>
 
                     <div>
-                        <label for="field-food-type" class="block text-xs font-bold text-slate-700 uppercase mb-1">Food Type (Cuisine / Style)</label>
-                        <input type="text" id="field-food-type" list="cuisine-suggestions" placeholder="e.g., Modern Australian, Italian..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <label for="field-food-type" class="block text-xs font-bold text-slate-700 uppercase mb-1">Food
+                            Type (Cuisine / Style)</label>
+                        <input type="text" id="field-food-type" list="cuisine-suggestions"
+                            placeholder="e.g., Modern Australian, Italian..."
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         <datalist id="cuisine-suggestions">
                             <option value="Modern Australian">
                             <option value="Bakery & Donuts">
@@ -522,32 +608,37 @@
 
                 <!-- Row 3: Meal Types (Multi-select) -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Meal Type (Select all that apply)</label>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Meal Type (Select all that
+                        apply)</label>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         <label class="cursor-pointer select-none">
                             <input type="checkbox" name="mealType" value="Breakfast" class="peer sr-only">
-                            <div class="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-medium text-center peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition flex items-center justify-center gap-2">
+                            <div
+                                class="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-medium text-center peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition flex items-center justify-center gap-2">
                                 <i class="fa-solid fa-egg"></i> Breakfast
                             </div>
                         </label>
 
                         <label class="cursor-pointer select-none">
                             <input type="checkbox" name="mealType" value="Lunch" class="peer sr-only">
-                            <div class="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-medium text-center peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition flex items-center justify-center gap-2">
+                            <div
+                                class="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-medium text-center peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition flex items-center justify-center gap-2">
                                 <i class="fa-solid fa-burger"></i> Lunch
                             </div>
                         </label>
 
                         <label class="cursor-pointer select-none">
                             <input type="checkbox" name="mealType" value="Dinner" class="peer sr-only">
-                            <div class="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-medium text-center peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition flex items-center justify-center gap-2">
+                            <div
+                                class="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-medium text-center peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition flex items-center justify-center gap-2">
                                 <i class="fa-solid fa-wine-glass"></i> Dinner
                             </div>
                         </label>
 
                         <label class="cursor-pointer select-none">
                             <input type="checkbox" name="mealType" value="Café" class="peer sr-only">
-                            <div class="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-medium text-center peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition flex items-center justify-center gap-2">
+                            <div
+                                class="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-medium text-center peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition flex items-center justify-center gap-2">
                                 <i class="fa-solid fa-mug-hot"></i> Café
                             </div>
                         </label>
@@ -558,22 +649,31 @@
                 <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-end gap-2.5">
                         <div class="flex-1">
-                            <label for="field-address" class="block text-xs font-bold text-slate-700 uppercase mb-1">Street Address</label>
-                            <input type="text" id="field-address" placeholder="e.g., 1 Ella Street, Newstead QLD 4006" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <label for="field-address"
+                                class="block text-xs font-bold text-slate-700 uppercase mb-1">Street Address</label>
+                            <input type="text" id="field-address" placeholder="e.g., 1 Ella Street, Newstead QLD 4006"
+                                class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         </div>
-                        <button type="button" id="geocode-address-btn" class="px-3.5 py-2.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded-xl transition flex items-center justify-center gap-1.5 shrink-0">
+                        <button type="button" id="geocode-address-btn"
+                            class="px-3.5 py-2.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded-xl transition flex items-center justify-center gap-1.5 shrink-0">
                             <i class="fa-solid fa-map-pin"></i> Lookup Map Coordinates
                         </button>
                     </div>
 
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 items-center">
                         <div>
-                            <label for="field-lat" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Latitude (Map Ref)</label>
-                            <input type="number" step="any" id="field-lat" placeholder="-27.4512" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <label for="field-lat"
+                                class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Latitude (Map
+                                Ref)</label>
+                            <input type="number" step="any" id="field-lat" placeholder="-27.4512"
+                                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         </div>
                         <div>
-                            <label for="field-lng" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Longitude (Map Ref)</label>
-                            <input type="number" step="any" id="field-lng" placeholder="153.0441" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <label for="field-lng"
+                                class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Longitude (Map
+                                Ref)</label>
+                            <input type="number" step="any" id="field-lng" placeholder="153.0441"
+                                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         </div>
                         <div class="col-span-2 sm:col-span-1 text-[11px] text-slate-500">
                             Used to calculate distance in km and pin on the interactive map.
@@ -584,26 +684,35 @@
                 <!-- Row 5: Website & Dates -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                        <label for="field-website" class="block text-xs font-bold text-slate-700 uppercase mb-1">Venue Website</label>
-                        <input type="url" id="field-website" placeholder="https://..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <label for="field-website" class="block text-xs font-bold text-slate-700 uppercase mb-1">Venue
+                            Website</label>
+                        <input type="url" id="field-website" placeholder="https://..."
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     </div>
 
                     <div>
-                        <label for="field-date-entered" class="block text-xs font-bold text-slate-700 uppercase mb-1">Date Entered *</label>
-                        <input type="date" id="field-date-entered" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <label for="field-date-entered"
+                            class="block text-xs font-bold text-slate-700 uppercase mb-1">Date Entered *</label>
+                        <input type="date" id="field-date-entered" required
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     </div>
 
                     <div>
-                        <label for="field-date-visited" class="block text-xs font-bold text-slate-700 uppercase mb-1">Date Visited (Optional)</label>
-                        <input type="date" id="field-date-visited" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <label for="field-date-visited"
+                            class="block text-xs font-bold text-slate-700 uppercase mb-1">Date Visited
+                            (Optional)</label>
+                        <input type="date" id="field-date-visited"
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     </div>
                 </div>
 
                 <!-- Row 6: Source & Source URL -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                        <label for="field-source" class="block text-xs font-bold text-slate-700 uppercase mb-1">Information Source</label>
-                        <select id="field-source" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <label for="field-source"
+                            class="block text-xs font-bold text-slate-700 uppercase mb-1">Information Source</label>
+                        <select id="field-source"
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             <option value="Facebook">Facebook</option>
                             <option value="Instagram">Instagram</option>
                             <option value="Find Me Gluten Free">Find Me Gluten Free</option>
@@ -612,34 +721,47 @@
                             <option value="Google Maps">Google Maps</option>
                             <option value="__NEW_SOURCE__">+ Other Source...</option>
                         </select>
-                        <input type="text" id="field-source-custom" placeholder="Specify source..." class="hidden mt-2 w-full bg-white border border-emerald-400 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <input type="text" id="field-source-custom" placeholder="Specify source..."
+                            class="hidden mt-2 w-full bg-white border border-emerald-400 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     </div>
 
                     <div class="sm:col-span-2">
-                        <label for="field-source-url" class="block text-xs font-bold text-slate-700 uppercase mb-1">Source URL (Original Post / Listing)</label>
-                        <input type="url" id="field-source-url" placeholder="https://www.instagram.com/p/..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <label for="field-source-url"
+                            class="block text-xs font-bold text-slate-700 uppercase mb-1">Source URL (Original Post /
+                            Listing)</label>
+                        <input type="url" id="field-source-url" placeholder="https://www.instagram.com/p/..."
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     </div>
                 </div>
 
                 <!-- Row 7: Comments & Comments from Visit -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="field-comments" class="block text-xs font-bold text-slate-700 uppercase mb-1">Comments / General Info</label>
-                        <textarea id="field-comments" rows="3" placeholder="e.g., 100% dedicated GF kitchen, separate fryer, booking recommended..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                        <label for="field-comments"
+                            class="block text-xs font-bold text-slate-700 uppercase mb-1">Comments / General
+                            Info</label>
+                        <textarea id="field-comments" rows="3"
+                            placeholder="e.g., 100% dedicated GF kitchen, separate fryer, booking recommended..."
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
                     </div>
 
                     <div>
-                        <label for="field-visit-comments" class="block text-xs font-bold text-slate-700 uppercase mb-1">Comments from Visit</label>
-                        <textarea id="field-visit-comments" rows="3" placeholder="e.g., Ordered the crispy fried chicken & churros — zero reaction, friendly staff..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                        <label for="field-visit-comments"
+                            class="block text-xs font-bold text-slate-700 uppercase mb-1">Comments from Visit</label>
+                        <textarea id="field-visit-comments" rows="3"
+                            placeholder="e.g., Ordered the crispy fried chicken & churros — zero reaction, friendly staff..."
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
                     </div>
                 </div>
 
                 <!-- Form Footer Actions -->
                 <div class="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
-                    <button type="button" class="close-modal-btn px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                    <button type="button"
+                        class="close-modal-btn px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
                         Cancel
                     </button>
-                    <button type="submit" class="px-6 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition flex items-center gap-2">
+                    <button type="submit"
+                        class="px-6 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition flex items-center gap-2">
                         <i class="fa-solid fa-floppy-disk"></i> Save Venue
                     </button>
                 </div>
@@ -648,7 +770,8 @@
     </div>
 
     <!-- VENUE DETAILS & QUICK VISIT LOG MODAL -->
-    <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div id="detail-modal"
+        class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto">
             <div id="detail-modal-content">
                 <!-- Populated dynamically -->
@@ -657,7 +780,8 @@
     </div>
 
     <!-- DELETE CONFIRMATION MODAL -->
-    <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="delete-modal"
+        class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
             <div class="flex items-center gap-3 text-rose-600">
                 <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center shrink-0">
@@ -666,17 +790,22 @@
                 <h3 class="font-display font-bold text-lg text-slate-900">Delete Venue?</h3>
             </div>
             <p class="text-sm text-slate-600">
-                Are you sure you want to remove <strong id="delete-venue-name" class="text-slate-900"></strong> from your family tracker? This updates for all family members.
+                Are you sure you want to remove <strong id="delete-venue-name" class="text-slate-900"></strong> from
+                your family tracker? This updates for all family members.
             </p>
             <div class="flex justify-end gap-2.5 pt-2">
-                <button type="button" id="cancel-delete-btn" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
-                <button type="button" id="confirm-delete-btn" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition">Delete Venue</button>
+                <button type="button" id="cancel-delete-btn"
+                    class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
+                <button type="button" id="confirm-delete-btn"
+                    class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition">Delete
+                    Venue</button>
             </div>
         </div>
     </div>
 
     <!-- FAMILY SHARING & WORKSPACE MODAL -->
-    <div id="share-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="share-modal"
+        class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-200 bg-emerald-50/70 flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
@@ -684,11 +813,13 @@
                         <i class="fa-solid fa-users"></i>
                     </div>
                     <div>
-                        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">Family Shared Workspace</h3>
+                        <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">Family Shared Workspace
+                        </h3>
                         <p class="text-xs text-slate-600">Live sync across mobile & desktop devices</p>
                     </div>
                 </div>
-                <button type="button" id="close-share-modal-btn" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center">
+                <button type="button" id="close-share-modal-btn"
+                    class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
@@ -697,18 +828,22 @@
                 <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold text-slate-600 uppercase">Current Family Space Code</span>
-                        <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                        <span
+                            class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Live Sync Active
                         </span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <input type="text" id="share-current-code-display" readonly class="flex-1 text-sm font-mono font-bold bg-white border border-slate-300 rounded-xl px-3 py-2 text-slate-900">
-                        <button type="button" id="copy-family-link-btn" class="px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition flex items-center gap-1.5 shrink-0">
+                        <input type="text" id="share-current-code-display" readonly
+                            class="flex-1 text-sm font-mono font-bold bg-white border border-slate-300 rounded-xl px-3 py-2 text-slate-900">
+                        <button type="button" id="copy-family-link-btn"
+                            class="px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition flex items-center gap-1.5 shrink-0">
                             <i class="fa-solid fa-copy"></i> Copy Invite Link
                         </button>
                     </div>
                     <p class="text-xs text-slate-500">
-                        Send this link to family members via WhatsApp, SMS, or email. Anyone with this link or Family Space code can view, add, and update venues on their phone or computer.
+                        Send this link to family members via WhatsApp, SMS, or email. Anyone with this link or Family
+                        Space code can view, add, and update venues on their phone or computer.
                     </p>
                 </div>
 
@@ -718,13 +853,16 @@
                         Switch or Create a Custom Family Space Code
                     </label>
                     <div class="flex items-center gap-2">
-                        <input type="text" id="custom-family-code-input" placeholder="e.g., smith-family-gf" class="flex-1 text-sm bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                        <button type="button" id="switch-family-space-btn" class="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-800 bg-slate-200 hover:bg-slate-300 rounded-xl transition shrink-0">
+                        <input type="text" id="custom-family-code-input" placeholder="e.g., smith-family-gf"
+                            class="flex-1 text-sm bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button type="button" id="switch-family-space-btn"
+                            class="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-800 bg-slate-200 hover:bg-slate-300 rounded-xl transition shrink-0">
                             Join / Switch
                         </button>
                     </div>
                     <p class="text-[11px] text-slate-500">
-                        Tip: Use letters, numbers, and hyphens. Default shared code is <code class="font-mono bg-slate-100 px-1 rounded">family-shared</code>.
+                        Tip: Use letters, numbers, and hyphens. Default shared code is <code
+                            class="font-mono bg-slate-100 px-1 rounded">family-shared</code>.
                     </p>
                 </div>
             </div>
@@ -739,8 +877,14 @@
 
         // --- Firebase Initialization & Auth ---
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'coeliac-venue-tracker';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
-
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            apiKey: "AIzaSyCafbZ-h5FY3G5I1BK8T4QdUJQX1sGepNs",
+            authDomain: "stalldms.firebaseapp.com",
+            projectId: "stalldms",
+            storageBucket: "stalldms.firebasestorage.app",
+            messagingSenderId: "154576240535",
+            appId: "1:154576240535:web:18f06cc031d2d37edb8ed2"
+        };
         let db = null;
         let auth = null;
         let currentUser = null;
@@ -895,13 +1039,13 @@
             const bgClass = type === 'error'
                 ? 'bg-rose-600 text-white'
                 : type === 'info'
-                ? 'bg-slate-800 text-white'
-                : 'bg-emerald-700 text-white';
+                    ? 'bg-slate-800 text-white'
+                    : 'bg-emerald-700 text-white';
             const iconClass = type === 'error'
                 ? 'fa-circle-exclamation'
                 : type === 'info'
-                ? 'fa-circle-info'
-                : 'fa-circle-check';
+                    ? 'fa-circle-info'
+                    : 'fa-circle-check';
 
             toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
             toast.innerHTML = `<i class="fa-solid ${iconClass}"></i><span>${escapeHtml(message)}</span>`;
@@ -1254,8 +1398,8 @@
                             <div class="text-slate-500">Added: <span class="text-slate-700 font-medium">${escapeHtml(v.dateEntered || '—')}</span></div>
                             <div class="mt-1">
                                 ${v.dateVisited
-                                    ? `<span class="inline-flex items-center gap-1 text-emerald-700 font-semibold"><i class="fa-solid fa-circle-check"></i> ${escapeHtml(v.dateVisited)}</span>`
-                                    : `<span class="inline-flex items-center gap-1 text-amber-600 font-medium"><i class="fa-regular fa-clock"></i> Not visited</span>`}
+                        ? `<span class="inline-flex items-center gap-1 text-emerald-700 font-semibold"><i class="fa-solid fa-circle-check"></i> ${escapeHtml(v.dateVisited)}</span>`
+                        : `<span class="inline-flex items-center gap-1 text-amber-600 font-medium"><i class="fa-regular fa-clock"></i> Not visited</span>`}
                             </div>
                         </td>
 
@@ -1315,10 +1459,10 @@
                                     <i class="fa-solid ${badgeIcon}"></i> ${escapeHtml(v.category)}
                                 </span>
                                 ${v.computedDistance !== null
-                                    ? `<span class="inline-flex items-center gap-1 font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-lg text-xs">
+                        ? `<span class="inline-flex items-center gap-1 font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-lg text-xs">
                                          <i class="fa-solid fa-location-dot text-emerald-600"></i> ${v.computedDistance.toFixed(1)} km
                                        </span>`
-                                    : ''}
+                        : ''}
                             </div>
 
                             <div>
@@ -1465,7 +1609,7 @@
             venueModal.classList.remove('hidden');
         }
 
-        window.openEditModal = function(id) {
+        window.openEditModal = function (id) {
             const v = venues.find(item => item.id === id);
             if (!v) return;
 
@@ -1668,7 +1812,7 @@
         // --- Venue Detail & Quick Visit Logger Modal ---
         const detailModal = document.getElementById('detail-modal');
 
-        window.openDetailModal = function(id) {
+        window.openDetailModal = function (id) {
             const v = venues.find(item => item.id === id);
             if (!v) return;
 
@@ -1752,11 +1896,11 @@
             detailModal.classList.remove('hidden');
         };
 
-        window.closeDetailModal = function() {
+        window.closeDetailModal = function () {
             detailModal.classList.add('hidden');
         };
 
-        window.saveQuickVisit = async function(e, id) {
+        window.saveQuickVisit = async function (e, id) {
             e.preventDefault();
             const dateVisited = document.getElementById('quick-date-visited').value;
             const visitComments = document.getElementById('quick-visit-comments').value.trim();
@@ -1782,7 +1926,7 @@
         // --- Delete Venue Modal ---
         const deleteModal = document.getElementById('delete-modal');
 
-        window.promptDeleteVenue = function(id) {
+        window.promptDeleteVenue = function (id) {
             const v = venues.find(item => item.id === id);
             if (!v) return;
             pendingDeleteId = id;
@@ -1872,7 +2016,7 @@
                 const url = new URL(window.location.href);
                 url.searchParams.set('family', nextCode);
                 window.history.replaceState({}, '', url.toString());
-            } catch (_) {}
+            } catch (_) { }
 
             updateFamilySpaceHeaderUI();
             if (currentUser && db) {
@@ -2201,4 +2345,5 @@
         initApp();
     </script>
 </body>
+
 </html>
